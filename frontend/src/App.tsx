@@ -8,6 +8,7 @@ import { Products } from './pages/Products';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { AdminLogin } from './pages/AdminLogin';
 import { AdminProducts } from './pages/AdminProducts';
+import { AdminSales } from './pages/AdminSales';
 
 export function App() {
   return (
@@ -21,6 +22,7 @@ export function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/produtos" element={<AdminProducts />} />
+              <Route path="/admin/vendas" element={<AdminSales />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

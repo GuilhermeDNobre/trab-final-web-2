@@ -25,6 +25,7 @@ import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import { STORE_INFO } from '../../constants/store';
@@ -35,14 +36,20 @@ interface AdminLayoutProps {
   children: ReactNode;
   searchTerm: string;
   onSearchChange: (value: string) => void;
-  onNewProductClick?: () => void;
+  searchLabel?: string;
+  searchMaxLength?: number;
+  actionLabel?: string;
+  onActionClick: () => void;
 }
 
 export const AdminLayout = ({
   children,
   searchTerm,
   onSearchChange,
-  onNewProductClick,
+  searchLabel = 'Buscar produto por nome...',
+  searchMaxLength,
+  actionLabel = 'Novo Produto',
+  onActionClick,
 }: AdminLayoutProps) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
@@ -134,6 +141,30 @@ export const AdminLayout = ({
             </ListItemIcon>
             <ListItemText
               primary="Produtos"
+              slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}
+            />
+          </ListItemButton>
+          <ListItemButton
+            component={RouterLink}
+            to="/admin/vendas"
+            selected={pathname === '/admin/vendas'}
+            aria-current={pathname === '/admin/vendas' ? 'page' : undefined}
+            onClick={() => setMobileOpen(false)}
+            sx={{
+              borderRadius: 2,
+              '&.Mui-selected': {
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                '& .MuiListItemIcon-root': { color: 'primary.contrastText' },
+                '&:hover': { bgcolor: 'primary.dark' },
+              },
+            }}
+          >
+            <ListItemIcon sx={{ minWidth: 36 }}>
+              <ReceiptLongOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText
+              primary="Vendas"
               slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}
             />
           </ListItemButton>
@@ -286,10 +317,11 @@ export const AdminLayout = ({
               <TextField
                 fullWidth
                 size="small"
-                placeholder="Buscar produto por nome..."
+                placeholder={searchLabel}
                 value={searchTerm}
                 onChange={(event) => onSearchChange(event.target.value)}
                 slotProps={{
+                  htmlInput: { 'aria-label': searchLabel, maxLength: searchMaxLength },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
@@ -304,11 +336,10 @@ export const AdminLayout = ({
             <Button
               variant="contained"
               startIcon={<AddIcon />}
-              onClick={onNewProductClick}
-              disabled={!onNewProductClick}
+              onClick={onActionClick}
               sx={{ whiteSpace: 'nowrap' }}
             >
-              Novo Produto
+              {actionLabel}
             </Button>
           </Toolbar>
         </AppBar>

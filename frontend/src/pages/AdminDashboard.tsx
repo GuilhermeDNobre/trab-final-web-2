@@ -90,7 +90,7 @@ export const AdminDashboard = () => {
     <AdminLayout
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
-      onNewProductClick={() => void navigate('/admin/produtos?novo=1')}
+      onActionClick={() => void navigate('/admin/produtos?novo=1')}
     >
       <Stack spacing={3}>
         <Box>
