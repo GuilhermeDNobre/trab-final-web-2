@@ -291,7 +291,7 @@ export const AdminProducts = () => {
     <AdminLayout
       searchTerm={searchTerm}
       onSearchChange={handleSearchChange}
-      onNewProductClick={handleOpenCreate}
+      onActionClick={handleOpenCreate}
     >
       <Stack spacing={3}>
         <Box>

@@ -4,6 +4,12 @@ Plataforma web de catálogo e pedidos online para o depósito Gean Bebidas. Proj
 
 O cliente navega pelo catálogo, filtra por categoria, busca por nome, monta o carrinho e finaliza o pedido pelo WhatsApp da loja. O lojista gerencia os produtos por um painel administrativo protegido por login.
 
+## Registro de vendas
+
+No painel, abra **Vendas → Nova venda**. Informe a data, o comprador, um ou mais produtos com suas quantidades e o valor total cobrado. É possível selecionar produtos do catálogo ou digitar os nomes.
+
+O recebimento inicial é opcional: sem ele a venda fica **Pendente**. Para registrar um pagamento posterior, abra os detalhes da venda e informe valor, data e forma de pagamento. O histórico mantém os recebimentos parciais e o saldo a receber até a quitação. A lista permite buscar pelo comprador e filtrar por **Pendente**, **Parcialmente paga** ou **Paga**.
+
 ## Stack
 
 | Camada   | Tecnologias                                            |
@@ -128,8 +134,14 @@ Rotas protegidas exigem o header `Authorization: Bearer <token>`. Sem token vál
 | PUT    | `/admin/products/:id`         | Protegido | Atualiza produto                                                          |
 | PATCH  | `/admin/products/:id/status`  | Protegido | Altera o status (`available` ou `out-of-stock`)                           |
 | DELETE | `/admin/products/:id`         | Protegido | Remove produto                                                            |
+| GET    | `/admin/sales`                | Protegido | Lista vendas por data, com filtros `?buyer=`, `?status=` e `?page=`        |
+| GET    | `/admin/sales/:id`            | Protegido | Detalha a venda, incluindo o histórico de recebimentos                    |
+| POST   | `/admin/sales`                | Protegido | Registra a venda com um recebimento inicial opcional                      |
+| POST   | `/admin/sales/:id/payments`   | Protegido | Registra um recebimento parcial ou integral                               |
 
 Categorias válidas: `beers`, `spirits`, `soft-drinks`, `snacks`, `ice`.
+
+Vendas usam valores em centavos e datas no formato `YYYY-MM-DD`. As situações da API são `pending`, `partial` e `paid`. O registro é manual e independente do checkout via WhatsApp.
 
 ## Deploy (produção)
 
