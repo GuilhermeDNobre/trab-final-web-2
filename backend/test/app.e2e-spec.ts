@@ -393,6 +393,7 @@ describe('Gean Bebidas API (e2e)', () => {
     const routes: Array<[string, string]> = [
       ['get', '/auth/me'],
       ['get', '/admin/products'],
+      ['get', '/admin/products/image-suggestions'],
       ['get', `/admin/products/${MISSING_ID}`],
       ['post', '/admin/products/upload'],
       ['post', '/admin/products'],
@@ -423,6 +424,60 @@ describe('Gean Bebidas API (e2e)', () => {
         .expect(401);
 
       expect(await productModel.countDocuments({ name: 'Intruder' })).toBe(0);
+    });
+  });
+
+  describe('admin product image suggestions', () => {
+    const path = '/admin/products/image-suggestions';
+    const imageUrl = 'https://images.openfoodfacts.org/images/products/789/490/001/0015/front_pt.54.400.jpg';
+    const thumbnailUrl = 'https://images.openfoodfacts.org/images/products/789/490/001/0015/front_pt.54.200.jpg';
+
+    it('returns usable photos and accepts a selected photo in the published product', async () => {
+      const photo = {
+        product_name: 'Coca-Cola Lata', quantity: '350 ml',
+        image_front_url: imageUrl, image_front_small_url: thumbnailUrl,
+      };
+      const search = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ hits: [
+        { product_name: 'Sem foto' },
+        { image_front_url: 'https://example.org/other.jpg' },
+        photo,
+        photo,
+      ] }));
+
+      try {
+        const suggestions = await request(app.getHttpServer()).get(path)
+          .query({ q: ' Coca-Cola 350ml ' }).set(auth()).expect(200);
+        const searchUrl = search.mock.calls[0]?.[0];
+        if (!(searchUrl instanceof URL)) throw new Error('Expected a request URL');
+        expect(searchUrl.origin).toBe('https://search.openfoodfacts.org');
+        expect(searchUrl.searchParams.get('q')).toBe('Coca-Cola 350ml');
+        expect(suggestions.body).toEqual([{ name: 'Coca-Cola Lata', quantity: '350 ml', imageUrl, thumbnailUrl }]);
+
+        const created = await request(app.getHttpServer()).post('/admin/products').set(auth())
+          .send({ name: 'Coca-Cola Lata', price: 6, category: 'soft-drinks', imageUrl: suggestions.body[0].imageUrl })
+          .expect(201);
+        const product = await request(app.getHttpServer()).get(`/products/${created.body._id}`).expect(200);
+        expect(product.body.imageUrl).toBe(imageUrl);
+        expect(r2Send).not.toHaveBeenCalled();
+      } finally {
+        search.mockRestore();
+      }
+    });
+
+    it('validates the search term and distinguishes no matches from provider failure', async () => {
+      const search = vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(Response.json({ hits: [] }))
+        .mockResolvedValueOnce(new Response(null, { status: 429 }));
+      try {
+        const get = (q: string) => request(app.getHttpServer()).get(path).query({ q }).set(auth());
+        await get(' ').expect(400);
+        await get('a'.repeat(121)).expect(400);
+        expect(search).not.toHaveBeenCalled();
+        await get('Produto inexistente').expect(200, []);
+        await get('Coca-Cola').expect(503);
+      } finally {
+        search.mockRestore();
+      }
     });
   });
 

@@ -4,6 +4,10 @@ Plataforma web de catálogo e pedidos online para o depósito Gean Bebidas. Proj
 
 O cliente navega pelo catálogo, filtra por categoria, busca por nome, monta o carrinho e finaliza o pedido pelo WhatsApp da loja. O lojista gerencia os produtos por um painel administrativo protegido por login.
 
+## Fotos dos produtos
+
+No painel, ao cadastrar ou editar um produto, preencha o nome e clique em **Buscar imagens**. Escolha uma foto de embalagem do Open Food Facts e confira a prévia antes de salvar. **Enviar do computador** permite usar uma foto própria, inclusive se a busca não retornar uma imagem adequada.
+
 ## Registro de vendas
 
 No painel, abra **Vendas → Nova venda**. Informe a data, o comprador, um ou mais produtos com suas quantidades e o valor total cobrado. É possível selecionar produtos do catálogo ou digitar os nomes.
@@ -128,6 +132,7 @@ Rotas protegidas exigem o header `Authorization: Bearer <token>`. Sem token vál
 | POST   | `/auth/login`                 | Público   | Recebe `{ email, password }` e retorna `{ token }`                        |
 | GET    | `/auth/me`                    | Protegido | Retorna `{ id, email }` do admin autenticado                              |
 | GET    | `/admin/products`             | Protegido | Lista todos os produtos. Filtros: `?category=`, `?status=` e `?search=`   |
+| GET    | `/admin/products/image-suggestions` | Protegido | Sugere até seis fotos de embalagens do Open Food Facts. Busca: `?q=` |
 | GET    | `/admin/products/:id`         | Protegido | Detalhe de qualquer produto por ID, inclusive esgotados                   |
 | POST   | `/admin/products/upload`      | Protegido | Upload de imagem (`multipart/form-data`, campo `file`, até 5 MB) para R2  |
 | POST   | `/admin/products`             | Protegido | Cria produto                                                              |

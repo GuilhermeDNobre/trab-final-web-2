@@ -8,8 +8,8 @@ import CloseIcon from '@mui/icons-material/Close';
 import { listAdminProducts } from '../../../services/productsService';
 import { createSale, getSalesErrorMessage } from '../../../services/salesService';
 import type { Sale } from '../../../types/Sale';
-import { MAX_ITEM_QUANTITY, MAX_SALE_ITEMS, newPaymentDraft, todayAtStore, validatePayment } from '../../../utils/sales';
-import { SaleAmountField } from './SaleAmountField';
+import { MAX_ITEM_QUANTITY, MAX_SALE_AMOUNT_CENTS, MAX_SALE_ITEMS, newPaymentDraft, todayAtStore, validatePayment } from '../../../utils/sales';
+import { MoneyAmountField } from '../MoneyAmountField';
 import { SalePaymentFields } from './SalePaymentFields';
 
 interface ItemDraft {
@@ -140,7 +140,10 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
               Adicionar produto
             </Button>
 
-            <SaleAmountField label="Valor total cobrado" cents={totalCents} onChange={setTotalCents} disabled={saving} />
+            <MoneyAmountField
+              label="Valor total cobrado" cents={totalCents} onChange={setTotalCents}
+              disabled={saving} maxCents={MAX_SALE_AMOUNT_CENTS}
+            />
             <FormControlLabel
               control={<Checkbox checked={hasPayment} onChange={(_, checked) => setHasPayment(checked)} disabled={saving} />}
               label="Registrar um recebimento agora"

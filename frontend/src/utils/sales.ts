@@ -16,6 +16,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 
 export const MAX_ITEM_QUANTITY = 99_999;
 export const MAX_SALE_ITEMS = 50;
+export const MAX_SALE_AMOUNT_CENTS = 999_999_999;
 
 const storeDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Fortaleza' });
 

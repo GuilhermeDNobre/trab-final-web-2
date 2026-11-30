@@ -1,7 +1,7 @@
 import { MenuItem, Stack, TextField } from '@mui/material';
 import type { PaymentMethod } from '../../../types/Sale';
-import { PAYMENT_METHOD_LABELS, todayAtStore, type PaymentDraft } from '../../../utils/sales';
-import { SaleAmountField } from './SaleAmountField';
+import { MAX_SALE_AMOUNT_CENTS, PAYMENT_METHOD_LABELS, todayAtStore, type PaymentDraft } from '../../../utils/sales';
+import { MoneyAmountField } from '../MoneyAmountField';
 
 interface SalePaymentFieldsProps {
   value: PaymentDraft;
@@ -12,10 +12,11 @@ interface SalePaymentFieldsProps {
 
 export const SalePaymentFields = ({ value, onChange, saleDate, disabled }: SalePaymentFieldsProps) => (
   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-    <SaleAmountField
+    <MoneyAmountField
       disabled={disabled}
       label="Valor recebido"
       cents={value.amountCents}
+      maxCents={MAX_SALE_AMOUNT_CENTS}
       onChange={(amountCents) => onChange({ ...value, amountCents })}
     />
     <TextField

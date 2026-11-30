@@ -28,6 +28,24 @@ export interface UpdateProductInput {
   description?: string | null;
 }
 
+export interface ProductImageSuggestion {
+  name: string;
+  quantity?: string;
+  imageUrl: string;
+  thumbnailUrl: string;
+}
+
+export const searchProductImages = async (
+  q: string,
+  signal?: AbortSignal,
+): Promise<ProductImageSuggestion[]> => {
+  const { data } = await api.get<ProductImageSuggestion[]>('/admin/products/image-suggestions', {
+    params: { q },
+    signal,
+  });
+  return data;
+};
+
 export const listPublicProducts = async (
   params?: ListProductsParams,
 ): Promise<Product[]> => {
