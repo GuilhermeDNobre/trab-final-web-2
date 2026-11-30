@@ -12,7 +12,6 @@ import {
   FormControl,
   FormHelperText,
   Grid,
-  InputAdornment,
   InputLabel,
   MenuItem,
   Select,
@@ -39,6 +38,7 @@ import type {
   ProductPayload,
 } from '../../utils/productForm';
 import { ProductImageCredit } from '../products/ProductImageCredit';
+import { MoneyAmountField } from './MoneyAmountField';
 import { ProductImageSuggestions } from './ProductImageSuggestions';
 
 interface ProductFormDialogProps {
@@ -151,25 +151,13 @@ const ProductFormBody = ({
 
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <TextField
+              <MoneyAmountField
                 label="Preço"
-                type="number"
-                placeholder="0.00"
-                value={values.price}
-                onChange={(event) => updateField('price', event.target.value)}
-                error={Boolean(errors.price)}
-                helperText={errors.price}
+                cents={values.priceCents}
+                onChange={(cents) => updateField('priceCents', cents)}
+                error={Boolean(errors.priceCents)}
+                helperText={errors.priceCents ?? 'Digite apenas os números.'}
                 disabled={isSubmitting}
-                required
-                fullWidth
-                slotProps={{
-                  htmlInput: { min: 0, step: '0.01' },
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">R$</InputAdornment>
-                    ),
-                  },
-                }}
               />
             </Grid>
 

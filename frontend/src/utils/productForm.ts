@@ -16,7 +16,7 @@ export const ACCEPTED_IMAGE_TYPES = ALLOWED_IMAGE_MIME_TYPES.join(',');
 
 export interface ProductFormValues {
   name: string;
-  price: string;
+  priceCents: number | null;
   category: ProductCategory;
   status: ProductStatus;
   imageFile: File | null;
@@ -38,7 +38,7 @@ export interface ProductPayload {
 
 export const INITIAL_PRODUCT_FORM_VALUES: ProductFormValues = {
   name: '',
-  price: '',
+  priceCents: null,
   category: 'beers',
   status: 'available',
   imageFile: null,
@@ -55,7 +55,7 @@ export const getInitialFormValues = (
 
   return {
     name: product.name,
-    price: String(product.price),
+    priceCents: Math.round(product.price * 100),
     category: product.category,
     status: product.status,
     imageFile: null,
@@ -86,7 +86,6 @@ export const validateProductForm = (
   const errors: ProductFormErrors = {};
   const trimmedName = values.name.trim();
   const trimmedDescription = values.description.trim();
-  const parsedPrice = Number(values.price.replace(',', '.'));
 
   if (trimmedName.length < 2) {
     errors.name = 'Informe um nome com pelo menos 2 caracteres.';
@@ -94,8 +93,8 @@ export const validateProductForm = (
     errors.name = `O nome deve ter no máximo ${MAX_PRODUCT_NAME_LENGTH} caracteres.`;
   }
 
-  if (!values.price.trim() || Number.isNaN(parsedPrice) || parsedPrice <= 0) {
-    errors.price = 'Informe um preço válido maior que zero.';
+  if (values.priceCents === null || !Number.isSafeInteger(values.priceCents) || values.priceCents <= 0) {
+    errors.priceCents = 'Informe um preço válido maior que zero.';
   }
 
   if (trimmedDescription.length > MAX_PRODUCT_DESCRIPTION_LENGTH) {
@@ -121,7 +120,7 @@ export const toProductPayload = (values: ProductFormValues): ProductPayload => {
 
   return {
     name: values.name.trim(),
-    price: Number(Number(values.price.replace(',', '.')).toFixed(2)),
+    price: (values.priceCents ?? 0) / 100,
     category: values.category,
     status: values.status,
     imageFile: values.imageFile,

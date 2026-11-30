@@ -19,7 +19,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { CATEGORIES } from '../../constants/categories';
 import type { ProductCategory } from '../../types/Product';
-import type { SortOption } from '../../utils/products';
+import { formatPriceBRL, type SortOption } from '../../utils/products';
 
 interface FiltersSidebarProps {
   selectedCategories: ProductCategory[];
@@ -37,6 +37,9 @@ const SORT_OPTIONS: readonly { value: SortOption; label: string }[] = [
   { value: 'price-desc', label: 'Maior preço' },
   { value: 'name-asc', label: 'Nome (A-Z)' },
 ];
+
+const formatPriceLimit = (value: number, index: number) =>
+  `${formatPriceBRL(value)}${index === 1 && value >= 300 ? '+' : ''}`;
 
 export const FiltersSidebar = ({
   selectedCategories,
@@ -120,8 +123,7 @@ export const FiltersSidebar = ({
         </AccordionSummary>
         <AccordionDetails sx={{ pt: 0 }}>
           <Typography variant="caption" color="text.secondary">
-            R$ {priceRange[0]} até{' '}
-            {priceRange[1] >= 300 ? 'R$ 300+' : `R$ ${priceRange[1]}`}
+            {formatPriceLimit(priceRange[0], 0)} até {formatPriceLimit(priceRange[1], 1)}
           </Typography>
           <Slider
             size="small"
@@ -135,13 +137,16 @@ export const FiltersSidebar = ({
               }
             }}
             valueLabelDisplay="auto"
+            valueLabelFormat={formatPriceLimit}
+            getAriaLabel={(index) => index === 0 ? 'Preço mínimo' : 'Preço máximo'}
+            getAriaValueText={formatPriceLimit}
           />
           <Stack
             direction="row"
             sx={{ justifyContent: 'space-between', color: 'text.secondary' }}
           >
-            <Typography variant="caption">R$ 0</Typography>
-            <Typography variant="caption">R$ 300+</Typography>
+            <Typography variant="caption">{formatPriceLimit(0, 0)}</Typography>
+            <Typography variant="caption">{formatPriceLimit(300, 1)}</Typography>
           </Stack>
         </AccordionDetails>
       </Accordion>
