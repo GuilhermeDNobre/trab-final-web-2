@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { Admin } from '../src/admins/admin.schema.js';
 import { LoginRateLimitGuard } from '../src/auth/login-rate-limit.guard.js';
 import type { Product } from '../src/products/schemas/product.schema.js';
+import type { Sale } from '../src/sales/sale.schema.js';
 import { MAX_IMAGE_SIZE_BYTES, R2_S3_CLIENT } from '../src/storage/storage.constants.js';
 
 const ADMIN_EMAIL = 'admin@geanbebidas.com';
@@ -23,6 +24,7 @@ describe('Gean Bebidas API (e2e)', () => {
   let app: INestApplication;
   let adminModel: Model<Admin>;
   let productModel: Model<Product>;
+  let saleModel: Model<Sale>;
   let token: string;
   const r2Send = vi.fn();
 
@@ -51,6 +53,7 @@ describe('Gean Bebidas API (e2e)', () => {
 
     adminModel = app.get(getModelToken('Admin'), { strict: false });
     productModel = app.get(getModelToken('Product'), { strict: false });
+    saleModel = app.get(getModelToken('Sale'), { strict: false });
   });
 
   afterAll(async () => {
@@ -63,7 +66,7 @@ describe('Gean Bebidas API (e2e)', () => {
     r2Send.mockResolvedValue({});
     app.get(LoginRateLimitGuard).reset();
 
-    await Promise.all([adminModel.deleteMany({}), productModel.deleteMany({})]);
+    await Promise.all([adminModel.deleteMany({}), productModel.deleteMany({}), saleModel.deleteMany({})]);
     await adminModel.create({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
     await productModel.insertMany([
       { name: 'Skol Lata 350ml', price: 4.5, category: 'beers' },
@@ -81,6 +84,97 @@ describe('Gean Bebidas API (e2e)', () => {
   });
 
   const auth = () => ({ Authorization: `Bearer ${token}` });
+
+  describe('admin sales', () => {
+    const saleInput = {
+      date: '2024-09-27',
+      buyer: 'João (balcão)',
+      items: [{ productName: 'Brahma', quantity: 10 }, { productName: 'Skol', quantity: 13 }],
+      totalCents: 8500,
+    };
+    const pix = { date: '2024-09-29', method: 'pix', amountCents: 3000 };
+    const create = (data: Record<string, unknown> = {}) => request(app.getHttpServer())
+      .post('/admin/sales').set(auth()).send({ ...saleInput, ...data });
+    const get = (id: string) => request(app.getHttpServer()).get(`/admin/sales/${id}`).set(auth());
+    const receive = (id: string, data = pix) => request(app.getHttpServer())
+      .post(`/admin/sales/${id}/payments`).set(auth()).send(data);
+
+    it('requires admin authentication to list, create, read and receive', async () => {
+      const http = request(app.getHttpServer());
+      await http.get('/admin/sales').expect(401);
+      await http.post('/admin/sales').send(saleInput).expect(401);
+      await http.get(`/admin/sales/${MISSING_ID}`).expect(401);
+      await http.post(`/admin/sales/${MISSING_ID}/payments`).send(pix).expect(401);
+    });
+
+    it('preserves sale date and items while receiving payment across days and methods', async () => {
+      const { body: sale } = await create().expect(201);
+      expect(sale).toMatchObject({
+        ...saleInput, status: 'pending', paidCents: 0, balanceCents: 8500, payments: [],
+      });
+
+      const { body: partial } = await receive(sale._id).expect(201);
+      expect(partial).toMatchObject({ status: 'partial', paidCents: 3000, balanceCents: 5500 });
+      await receive(sale._id, { ...pix, amountCents: 5501 }).expect(409);
+      const cash = { date: '2024-10-03', method: 'cash', amountCents: 5500 };
+      await receive(sale._id, cash).expect(201);
+      await receive(sale._id, { ...cash, amountCents: 1 }).expect(409);
+
+      const { body: paid } = await get(sale._id).expect(200);
+      expect(paid).toMatchObject({ ...saleInput, status: 'paid', balanceCents: 0, paidCents: 8500, payments: [pix, cash] });
+    });
+
+    it('supports initial payments and filters the sale list by buyer and payment status', async () => {
+      const { body: partial } = await create({ payment: pix }).expect(201);
+      const { body: paid } = await create({ date: '2024-09-28', payment: { ...pix, amountCents: 8500 } }).expect(201);
+      const { body: pending } = await create({ buyer: 'Outra pessoa', date: '2024-09-26' }).expect(201);
+      expect(partial).toMatchObject({ status: 'partial', paidCents: 3000, payments: [pix] });
+      expect(paid).toMatchObject({ status: 'paid', balanceCents: 0 });
+
+      const list = (query: Record<string, string> = {}) => request(app.getHttpServer())
+        .get('/admin/sales').set(auth()).query(query).expect(200);
+      const { body: all } = await list();
+      expect(all).toMatchObject({ total: 3, page: 1, pageSize: 20 });
+      expect(all.sales.map((sale: { _id: string }) => sale._id)).toEqual([paid._id, partial._id, pending._id]);
+      expect(all.sales[0]).not.toHaveProperty('payments');
+      const { body: filtered } = await list({ buyer: 'JOAO (bal', status: 'partial' });
+      expect(filtered).toMatchObject({ total: 1, sales: [{ _id: partial._id }] });
+      expect((await list({ status: 'pending' })).body.sales).toMatchObject([{ _id: pending._id }]);
+      expect((await list({ status: 'paid' })).body.sales).toMatchObject([{ _id: paid._id }]);
+      expect((await list({ page: '2' })).body).toMatchObject({ total: 3, page: 2, sales: [] });
+    });
+
+    it('rejects invalid data and does not record overpayments at creation', async () => {
+      await create({ date: '2024-02-30' }).expect(400);
+      await create({ date: '9999-01-01' }).expect(400);
+      await create({ buyer: '   ' }).expect(400);
+      await create({ items: [] }).expect(400);
+      await create({ items: [{ productName: 'Skol', quantity: 1.5 }] }).expect(400);
+      await create({ totalCents: 0 }).expect(400);
+      await create({ payment: { ...pix, method: 'invalid' } }).expect(400);
+      await create({ payment: { ...pix, date: '2024-09-26' } }).expect(400);
+      await create({ payment: { ...pix, amountCents: 8501 } }).expect(409);
+      expect(await saleModel.countDocuments()).toBe(0);
+
+      const { body: sale } = await create().expect(201);
+      await receive(sale._id, { ...pix, amountCents: 0 }).expect(400);
+      await receive(sale._id, { ...pix, date: '2024-09-26' }).expect(400);
+      await receive(sale._id, { ...pix, date: '9999-01-01' }).expect(400);
+      await receive(MISSING_ID).expect(404);
+      await get(MISSING_ID).expect(404);
+      const { body: unchanged } = await get(sale._id).expect(200);
+      expect(unchanged).toMatchObject({ status: 'pending', balanceCents: 8500, payments: [] });
+    });
+
+    it('rejects overlapping receipts that together would exceed the balance', async () => {
+      const { body: sale } = await create().expect(201);
+      const payment = { ...pix, amountCents: 5000 };
+      const results = await Promise.all([receive(sale._id, payment), receive(sale._id, payment)]);
+      expect(results.map(({ status }) => status).sort((a, b) => a - b)).toEqual([201, 409]);
+      const { body: current } = await get(sale._id).expect(200);
+      expect(current).toMatchObject({ paidCents: 5000, balanceCents: 3500, payments: [payment] });
+    });
+  });
 
   describe('health, security headers and CORS', () => {
     it('reports the database connection and sets Helmet security headers', async () => {
