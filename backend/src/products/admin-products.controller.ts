@@ -28,8 +28,10 @@ import { R2StorageService, type UploadedImageFile } from '../storage/r2-storage.
 import { MAX_IMAGE_SIZE_BYTES } from '../storage/storage.constants.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { ListAdminProductsQueryDto } from './dto/list-admin-products-query.dto.js';
+import { SearchProductImagesQueryDto } from './dto/search-product-images-query.dto.js';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
+import { ProductImagesService } from './product-images.service.js';
 import { ProductsService } from './products.service.js';
 
 // RN02: every route here requires a valid JWT
@@ -42,12 +44,19 @@ export class AdminProductsController {
   constructor(
     private readonly productsService: ProductsService,
     private readonly storageService: R2StorageService,
+    private readonly productImagesService: ProductImagesService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'List all products, including out-of-stock ones' })
   findAll(@Query() query: ListAdminProductsQueryDto) {
     return this.productsService.findAll(query, false);
+  }
+
+  @Get('image-suggestions')
+  @ApiOperation({ summary: 'Search Open Food Facts product images by name' })
+  searchImages(@Query() query: SearchProductImagesQueryDto) {
+    return this.productImagesService.search(query.q);
   }
 
   @Get(':id')
