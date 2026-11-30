@@ -5,6 +5,7 @@
 - A aba **Vendas** do painel lista as vendas mais recentes primeiro. A lista mostra data, comprador, itens com quantidades, total, saldo e situação. É possível buscar pelo nome do comprador e filtrar pela situação.
 - Em **Nova venda**, o admin informa o comprador como texto, a data da venda (inicialmente hoje), um ou mais produtos com suas quantidades e o valor total cobrado. Cada item pode ser selecionado do catálogo ou digitado. O sistema guarda o nome usado no lançamento; alterações posteriores no catálogo não mudam a venda.
 - O admin pode salvar sem recebimento ou já registrar um recebimento parcial ou integral em **Nova venda**. Ao abrir a venda, ele vê o histórico e pode usar **Registrar recebimento** enquanto houver saldo. Cada recebimento tem valor, data e forma (Pix, dinheiro, cartão ou outro). Recebimentos diferentes, no mesmo dia ou em dias diferentes, podem usar formas distintas.
+- Nos campos de valor, o admin digita apenas os números, começando pelos centavos. Por exemplo, `8500` aparece como `R$ 85,00`, com os separadores inseridos automaticamente.
 - **Pendente** indica que nada foi recebido; **Parcialmente paga**, que ainda há saldo após um recebimento; **Paga**, que o valor recebido é igual ao total. A data da venda permanece a mesma após o recebimento.
 
 ## Dados e API
