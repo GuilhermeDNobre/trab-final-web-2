@@ -1,6 +1,7 @@
 import { MenuItem, Stack, TextField } from '@mui/material';
 import type { PaymentMethod } from '../../../types/Sale';
 import { PAYMENT_METHOD_LABELS, todayAtStore, type PaymentDraft } from '../../../utils/sales';
+import { SaleAmountField } from './SaleAmountField';
 
 interface SalePaymentFieldsProps {
   value: PaymentDraft;
@@ -11,13 +12,11 @@ interface SalePaymentFieldsProps {
 
 export const SalePaymentFields = ({ value, onChange, saleDate, disabled }: SalePaymentFieldsProps) => (
   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-    <TextField
-      fullWidth required disabled={disabled}
-      label="Valor recebido (R$)"
-      placeholder="30,00"
-      value={value.amount}
-      onChange={(event) => onChange({ ...value, amount: event.target.value })}
-      slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+    <SaleAmountField
+      disabled={disabled}
+      label="Valor recebido"
+      cents={value.amountCents}
+      onChange={(amountCents) => onChange({ ...value, amountCents })}
     />
     <TextField
       fullWidth required disabled={disabled}

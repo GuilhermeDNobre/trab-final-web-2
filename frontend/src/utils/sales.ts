@@ -23,25 +23,18 @@ export const todayAtStore = () => storeDate.format(new Date());
 export const formatSaleDate = (date: string) => date.split('-').reverse().join('/');
 export const formatCents = (cents: number) => formatPriceBRL(cents / 100);
 
-export const parseCents = (value: string): number | null => {
-  const parts = /^(\d{1,7})(?:[,.](\d{1,2}))?$/.exec(value.trim());
-  if (!parts) return null;
-  const cents = Number(parts[1]) * 100 + Number((parts[2] ?? '').padEnd(2, '0'));
-  return cents > 0 ? cents : null;
-};
-
 export interface PaymentDraft {
   date: string;
   method: PaymentMethod | '';
-  amount: string;
+  amountCents: number | null;
 }
 
 export const newPaymentDraft = (date = todayAtStore()): PaymentDraft => ({
-  date, method: '', amount: '',
+  date, method: '', amountCents: null,
 });
 
 export function validatePayment(draft: PaymentDraft, saleDate: string, balance: number): SalePayment | string {
-  const amountCents = parseCents(draft.amount);
+  const { amountCents } = draft;
   if (amountCents === null) return 'Informe um valor recebido maior que zero (ex.: 30,00).';
   if (amountCents > balance) return 'O recebimento excede o saldo da venda.';
   if (!draft.date || draft.date < saleDate || draft.date > todayAtStore()) {

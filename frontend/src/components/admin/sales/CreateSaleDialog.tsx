@@ -8,7 +8,8 @@ import CloseIcon from '@mui/icons-material/Close';
 import { listAdminProducts } from '../../../services/productsService';
 import { createSale, getSalesErrorMessage } from '../../../services/salesService';
 import type { Sale } from '../../../types/Sale';
-import { MAX_ITEM_QUANTITY, MAX_SALE_ITEMS, newPaymentDraft, parseCents, todayAtStore, validatePayment } from '../../../utils/sales';
+import { MAX_ITEM_QUANTITY, MAX_SALE_ITEMS, newPaymentDraft, todayAtStore, validatePayment } from '../../../utils/sales';
+import { SaleAmountField } from './SaleAmountField';
 import { SalePaymentFields } from './SalePaymentFields';
 
 interface ItemDraft {
@@ -26,7 +27,7 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
   const [buyer, setBuyer] = useState('');
   const [date, setDate] = useState(todayAtStore);
   const [items, setItems] = useState<ItemDraft[]>([{ id: 1, productName: '', quantity: '1' }]);
-  const [total, setTotal] = useState('');
+  const [totalCents, setTotalCents] = useState<number | null>(null);
   const [hasPayment, setHasPayment] = useState(false);
   const [payment, setPayment] = useState(() => newPaymentDraft());
   const [products, setProducts] = useState<string[]>([]);
@@ -50,7 +51,6 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
-    const totalCents = parseCents(total);
     const saleItems = items.map(({ productName, quantity }) => ({
       productName: productName.trim(), quantity: Number(quantity),
     }));
@@ -140,11 +140,7 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
               Adicionar produto
             </Button>
 
-            <TextField
-              label="Valor total cobrado (R$)" placeholder="85,00" required disabled={saving}
-              value={total} onChange={(event) => setTotal(event.target.value)}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            />
+            <SaleAmountField label="Valor total cobrado" cents={totalCents} onChange={setTotalCents} disabled={saving} />
             <FormControlLabel
               control={<Checkbox checked={hasPayment} onChange={(_, checked) => setHasPayment(checked)} disabled={saving} />}
               label="Registrar um recebimento agora"
