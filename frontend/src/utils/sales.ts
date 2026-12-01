@@ -2,7 +2,7 @@ import type { PaymentMethod, SalePayment, SaleStatus } from '../types/Sale';
 import { formatPriceBRL } from './products';
 
 export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {
-  pending: 'Pendente',
+  pending: 'Não pago',
   partial: 'Parcialmente paga',
   paid: 'Paga',
 };
@@ -23,6 +23,11 @@ const storeDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Fortalez
 export const todayAtStore = () => storeDate.format(new Date());
 export const formatSaleDate = (date: string) => date.split('-').reverse().join('/');
 export const formatCents = (cents: number) => formatPriceBRL(cents / 100);
+
+const orderMoment = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Fortaleza', dateStyle: 'short', timeStyle: 'short',
+});
+export const formatOrderMoment = (iso: string) => orderMoment.format(new Date(iso));
 
 export interface PaymentDraft {
   date: string;

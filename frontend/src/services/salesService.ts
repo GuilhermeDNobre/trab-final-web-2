@@ -3,9 +3,10 @@ import type { CreateSaleInput, Sale, SalePayment, SalesPage, SaleStatus } from '
 import { api, getApiErrorMessage } from './api';
 
 export const listSales = async (
-  params: { buyer?: string; status?: SaleStatus; page: number },
+  { status, ...filters }: { buyer?: string; status?: SaleStatus[]; from?: string; to?: string; page: number },
   signal?: AbortSignal,
 ): Promise<SalesPage> => {
+  const params = { ...filters, status: status?.join(',') || undefined };
   const { data } = await api.get<SalesPage>('/admin/sales', { params, signal });
   return data;
 };

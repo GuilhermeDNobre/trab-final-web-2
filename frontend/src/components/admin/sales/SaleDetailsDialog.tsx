@@ -88,8 +88,11 @@ export const SaleDetailsDialog = ({ saleId, onClose, onPaymentRecorded, onBalanc
               <Box>
                 <Typography variant="subtitle2">Produtos</Typography>
                 <Box component="ul" sx={{ m: 0, pl: 3, overflowWrap: 'anywhere' }}>
-                  {sale.items.map(({ productName, quantity }, index) => (
-                    <Typography component="li" variant="body2" key={index}>{quantity} × {productName}</Typography>
+                  {sale.items.map(({ productName, quantity, unitPriceCents }, index) => (
+                    <Typography component="li" variant="body2" key={index}>
+                      {quantity} × {productName}
+                      {unitPriceCents !== undefined && ` (${formatCents(unitPriceCents)} cada)`}
+                    </Typography>
                   ))}
                 </Box>
               </Box>
@@ -123,7 +126,7 @@ export const SaleDetailsDialog = ({ saleId, onClose, onPaymentRecorded, onBalanc
                 <Box component="form" onSubmit={(event) => void submitPayment(event)}>
                   <Stack spacing={2}>
                     <Typography variant="subtitle2">Novo recebimento</Typography>
-                    <SalePaymentFields value={payment} onChange={setPayment} saleDate={sale.date} disabled={saving} />
+                    <SalePaymentFields value={payment} onChange={setPayment} saleDate={sale.date} balanceCents={sale.balanceCents} disabled={saving} />
                     <Button variant="contained" type="submit" loading={saving} sx={{ alignSelf: 'flex-end' }}>
                       Registrar recebimento
                     </Button>

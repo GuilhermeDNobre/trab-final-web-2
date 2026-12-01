@@ -21,6 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import BarChartIcon from '@mui/icons-material/BarChart';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -34,12 +35,13 @@ const DRAWER_WIDTH = 250;
 
 interface AdminLayoutProps {
   children: ReactNode;
-  searchTerm: string;
-  onSearchChange: (value: string) => void;
+  searchTerm?: string;
+  // The search box and the action button only show up when their handlers are given
+  onSearchChange?: (value: string) => void;
   searchLabel?: string;
   searchMaxLength?: number;
   actionLabel?: string;
-  onActionClick: () => void;
+  onActionClick?: () => void;
 }
 
 export const AdminLayout = ({
@@ -152,6 +154,7 @@ export const AdminLayout = ({
             onClick={() => setMobileOpen(false)}
             sx={{
               borderRadius: 2,
+              mb: 0.5,
               '&.Mui-selected': {
                 bgcolor: 'primary.main',
                 color: 'primary.contrastText',
@@ -165,6 +168,30 @@ export const AdminLayout = ({
             </ListItemIcon>
             <ListItemText
               primary="Vendas"
+              slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}
+            />
+          </ListItemButton>
+          <ListItemButton
+            component={RouterLink}
+            to="/admin/financeiro"
+            selected={pathname === '/admin/financeiro'}
+            aria-current={pathname === '/admin/financeiro' ? 'page' : undefined}
+            onClick={() => setMobileOpen(false)}
+            sx={{
+              borderRadius: 2,
+              '&.Mui-selected': {
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                '& .MuiListItemIcon-root': { color: 'primary.contrastText' },
+                '&:hover': { bgcolor: 'primary.dark' },
+              },
+            }}
+          >
+            <ListItemIcon sx={{ minWidth: 36 }}>
+              <BarChartIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText
+              primary="Financeiro"
               slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}
             />
           </ListItemButton>
@@ -314,33 +341,37 @@ export const AdminLayout = ({
                 <MenuIcon />
               </IconButton>
 
-              <TextField
-                fullWidth
-                size="small"
-                placeholder={searchLabel}
-                value={searchTerm}
-                onChange={(event) => onSearchChange(event.target.value)}
-                slotProps={{
-                  htmlInput: { 'aria-label': searchLabel, maxLength: searchMaxLength },
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon fontSize="small" color="action" />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
+              {onSearchChange && (
+                <TextField
+                  fullWidth
+                  size="small"
+                  placeholder={searchLabel}
+                  value={searchTerm}
+                  onChange={(event) => onSearchChange(event.target.value)}
+                  slotProps={{
+                    htmlInput: { 'aria-label': searchLabel, maxLength: searchMaxLength },
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon fontSize="small" color="action" />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              )}
             </Stack>
 
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={onActionClick}
-              sx={{ whiteSpace: 'nowrap' }}
-            >
-              {actionLabel}
-            </Button>
+            {onActionClick && (
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={onActionClick}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                {actionLabel}
+              </Button>
+            )}
           </Toolbar>
         </AppBar>
 

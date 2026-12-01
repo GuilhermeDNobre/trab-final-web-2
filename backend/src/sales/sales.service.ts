@@ -1,11 +1,16 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, QueryFilter, Types } from 'mongoose';
+import { toStoreDate } from '../common/store-date.js';
 import type { AddSalePaymentDto, CreateSaleDto, ListSalesQueryDto } from './dto/sale.dto.js';
 import { SALES_PAGE_SIZE, type SaleStatus } from './sale.constants.js';
 import { Sale } from './sale.schema.js';
 
-const storeDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Fortaleza' });
+const STATUS_FILTERS: Record<SaleStatus, QueryFilter<Sale>> = {
+  pending: { paidCents: 0 },
+  partial: { paidCents: { $gt: 0 }, $expr: { $lt: ['$paidCents', '$totalCents'] } },
+  paid: { $expr: { $eq: ['$paidCents', '$totalCents'] } },
+};
 
 const normalizeBuyer = (value: string) =>
   value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -28,18 +33,14 @@ function saleDetail(sale: SummarySource & Pick<Sale, 'payments'>) {
 export class SalesService {
   constructor(@InjectModel(Sale.name) private readonly saleModel: Model<Sale>) {}
 
-  async list({ buyer, status, page = 1 }: ListSalesQueryDto) {
+  async list({ buyer, status, from, to, page = 1 }: ListSalesQueryDto) {
     const filter: QueryFilter<Sale> = {};
     const search = buyer && normalizeBuyer(buyer);
     if (search) {
       filter.buyerSearch = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') };
     }
-    if (status === 'pending') filter.paidCents = 0;
-    if (status === 'partial') {
-      filter.paidCents = { $gt: 0 };
-      filter.$expr = { $lt: ['$paidCents', '$totalCents'] };
-    }
-    if (status === 'paid') filter.$expr = { $eq: ['$paidCents', '$totalCents'] };
+    if (status?.length) filter.$or = status.map((value) => STATUS_FILTERS[value]);
+    if (from || to) filter.date = { ...(from && { $gte: from }), ...(to && { $lte: to }) };
 
     const [sales, total] = await Promise.all([
       this.saleModel.find(filter)
@@ -60,7 +61,7 @@ export class SalesService {
   }
 
   async create({ date, buyer, items, totalCents, payment }: CreateSaleDto) {
-    const today = storeDate.format(new Date());
+    const today = toStoreDate(new Date());
     if (date > today) throw new BadRequestException('A data da venda não pode estar no futuro.');
     if (payment && (payment.date < date || payment.date > today)) {
       throw new BadRequestException('A data do recebimento deve estar entre a venda e hoje.');
@@ -78,7 +79,7 @@ export class SalesService {
   }
 
   async addPayment(id: string, payment: AddSalePaymentDto) {
-    if (payment.date > storeDate.format(new Date())) {
+    if (payment.date > toStoreDate(new Date())) {
       throw new BadRequestException('A data do recebimento não pode estar no futuro.');
     }
 

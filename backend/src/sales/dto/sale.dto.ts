@@ -45,6 +45,13 @@ class SaleItemDto {
   @Min(1)
   @Max(MAX_ITEM_QUANTITY)
   quantity: number;
+
+  @ApiPropertyOptional({ example: 450, minimum: 0, maximum: MAX_AMOUNT_CENTS })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT_CENTS)
+  unitPriceCents?: number;
 }
 
 export class AddSalePaymentDto {
@@ -108,10 +115,24 @@ export class ListSalesQueryDto {
   @MaxLength(120)
   buyer?: string;
 
-  @ApiPropertyOptional({ enum: SALE_STATUSES })
+  @ApiPropertyOptional({ enum: SALE_STATUSES, isArray: true, description: 'Comma separated' })
   @IsOptional()
-  @IsIn(SALE_STATUSES)
-  status?: SaleStatus;
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.split(',') : value))
+  @IsArray()
+  @IsIn(SALE_STATUSES, { each: true })
+  status?: SaleStatus[];
+
+  @ApiPropertyOptional({ format: 'date' })
+  @IsOptional()
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  from?: string;
+
+  @ApiPropertyOptional({ format: 'date' })
+  @IsOptional()
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  to?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 1_000_000, default: 1 })
   @IsOptional()

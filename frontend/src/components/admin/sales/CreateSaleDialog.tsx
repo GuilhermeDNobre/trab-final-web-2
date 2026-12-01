@@ -6,9 +6,11 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { listAdminProducts } from '../../../services/productsService';
-import { createSale, getSalesErrorMessage } from '../../../services/salesService';
+import { confirmOrder } from '../../../services/ordersService';
+import { createSale, getSalesErrorMessage, isSaleBalanceConflict } from '../../../services/salesService';
+import type { PendingOrder } from '../../../types/Order';
 import type { Sale } from '../../../types/Sale';
-import { MAX_ITEM_QUANTITY, MAX_SALE_AMOUNT_CENTS, MAX_SALE_ITEMS, newPaymentDraft, todayAtStore, validatePayment } from '../../../utils/sales';
+import { formatCents, MAX_ITEM_QUANTITY, MAX_SALE_AMOUNT_CENTS, MAX_SALE_ITEMS, newPaymentDraft, todayAtStore, validatePayment } from '../../../utils/sales';
 import { MoneyAmountField } from '../MoneyAmountField';
 import { SalePaymentFields } from './SalePaymentFields';
 
@@ -16,21 +18,31 @@ interface ItemDraft {
   id: number;
   productName: string;
   quantity: string;
+  // Price saved when the customer sent the order
+  ordered?: { productName: string; unitPriceCents: number };
 }
 
 interface CreateSaleDialogProps {
+  // Pending WhatsApp order being confirmed
+  order?: PendingOrder;
   onClose: () => void;
   onCreated: (sale: Sale) => void;
 }
 
-export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) => {
+export const CreateSaleDialog = ({ order, onClose, onCreated }: CreateSaleDialogProps) => {
   const [buyer, setBuyer] = useState('');
-  const [date, setDate] = useState(todayAtStore);
-  const [items, setItems] = useState<ItemDraft[]>([{ id: 1, productName: '', quantity: '1' }]);
-  const [totalCents, setTotalCents] = useState<number | null>(null);
+  const [date, setDate] = useState(() => order?.date ?? todayAtStore());
+  const [items, setItems] = useState<ItemDraft[]>(() => order
+    ? order.items.map(({ productName, quantity, unitPriceCents }, index) => ({
+      id: index + 1, productName, quantity: String(quantity), ordered: { productName, unitPriceCents },
+    }))
+    : [{ id: 1, productName: '', quantity: '1' }]);
+  // undefined while the total follows the sum of the products
+  const [typedTotal, setTypedTotal] = useState<number | null | undefined>(undefined);
   const [hasPayment, setHasPayment] = useState(false);
   const [payment, setPayment] = useState(() => newPaymentDraft());
-  const [products, setProducts] = useState<string[]>([]);
+  const [prices, setPrices] = useState<ReadonlyMap<string, number>>(new Map());
+  const products = [...prices.keys()];
   const [catalogError, setCatalogError] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -38,7 +50,9 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
   useEffect(() => {
     let active = true;
     void listAdminProducts().then(
-      (result) => { if (active) setProducts([...new Set(result.map(({ name }) => name))]); },
+      (result) => {
+        if (active) setPrices(new Map(result.map(({ name, price }) => [name, Math.round(price * 100)])));
+      },
       () => { if (active) setCatalogError(true); },
     );
     return () => { active = false; };
@@ -48,15 +62,22 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
     setItems((previous) => previous.map((item) => item.id === id ? { ...item, ...patch } : item));
   };
 
+  const priceOf = ({ productName, ordered }: ItemDraft) =>
+    ordered?.productName === productName ? ordered.unitPriceCents : prices.get(productName.trim());
+  const itemsSum = items.reduce((sum, item) => sum + (priceOf(item) ?? 0) * (Number(item.quantity) || 0), 0);
+  const totalCents = typedTotal === undefined ? itemsSum || null : typedTotal;
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
-    const saleItems = items.map(({ productName, quantity }) => ({
-      productName: productName.trim(), quantity: Number(quantity),
+    const saleItems = items.map((item) => ({
+      productName: item.productName.trim(), quantity: Number(item.quantity), unitPriceCents: priceOf(item),
     }));
     if (!buyer.trim()) return setError('Informe o nome do comprador.');
     if (!date || date > todayAtStore()) return setError('Informe uma data de venda válida.');
-    if (totalCents === null) return setError('Informe um valor total maior que zero (ex.: 85,00).');
+    if (totalCents === null || totalCents > MAX_SALE_AMOUNT_CENTS) {
+      return setError('Informe um valor total válido, maior que zero (ex.: 85,00).');
+    }
     if (saleItems.some(({ productName, quantity }) =>
       !productName || productName.length > 120 || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ITEM_QUANTITY)) {
       return setError('Informe um nome e uma quantidade inteira válida para cada produto.');
@@ -67,10 +88,12 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
     setError('');
     setSaving(true);
     try {
-      const sale = await createSale({ date, buyer: buyer.trim(), items: saleItems, totalCents, payment: initialPayment });
-      onCreated(sale);
+      const input = { date, buyer: buyer.trim(), items: saleItems, totalCents, payment: initialPayment };
+      onCreated(await (order ? confirmOrder(order._id, input) : createSale(input)));
     } catch (failure) {
-      setError(getSalesErrorMessage(failure, 'Não foi possível registrar a venda. Verifique os dados e tente novamente.'));
+      setError(order && isSaleBalanceConflict(failure)
+        ? 'Este pedido já foi confirmado ou descartado.'
+        : getSalesErrorMessage(failure, 'Não foi possível registrar a venda. Verifique os dados e tente novamente.'));
     } finally {
       setSaving(false);
     }
@@ -79,7 +102,7 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
   return (
     <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="new-sale-title">
       <Box component="form" onSubmit={(event) => void submit(event)} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <DialogTitle id="new-sale-title">Nova venda</DialogTitle>
+        <DialogTitle id="new-sale-title">{order ? 'Confirmar pedido' : 'Nova venda'}</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2}>
             {error && <Alert severity="error">{error}</Alert>}
@@ -94,6 +117,7 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
                     setPayment((previous) => ({ ...previous, date: nextDate }));
                   }
                 }}
+                sx={{ minWidth: 175 }}
                 slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayAtStore() } }}
               />
               <TextField
@@ -141,23 +165,29 @@ export const CreateSaleDialog = ({ onClose, onCreated }: CreateSaleDialogProps) 
             </Button>
 
             <MoneyAmountField
-              label="Valor total cobrado" cents={totalCents} onChange={setTotalCents}
+              label="Valor total cobrado" cents={totalCents} onChange={setTypedTotal}
               disabled={saving} maxCents={MAX_SALE_AMOUNT_CENTS}
+              helperText={itemsSum ? `Soma dos produtos: ${formatCents(itemsSum)}` : undefined}
             />
+            {typedTotal !== undefined && itemsSum > 0 && typedTotal !== itemsSum && (
+              <Button sx={{ alignSelf: 'flex-start' }} disabled={saving} onClick={() => setTypedTotal(undefined)}>
+                Usar soma
+              </Button>
+            )}
             <FormControlLabel
               control={<Checkbox checked={hasPayment} onChange={(_, checked) => setHasPayment(checked)} disabled={saving} />}
               label="Registrar um recebimento agora"
             />
             {hasPayment ? (
-              <SalePaymentFields value={payment} onChange={setPayment} saleDate={date} disabled={saving} />
+              <SalePaymentFields value={payment} onChange={setPayment} saleDate={date} balanceCents={totalCents} disabled={saving} />
             ) : (
-              <Typography variant="body2" color="text.secondary">A venda ficará pendente até o recebimento.</Typography>
+              <Typography variant="body2" color="text.secondary">A venda ficará como não paga até o recebimento.</Typography>
             )}
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancelar</Button>
-          <Button variant="contained" type="submit" loading={saving}>Salvar venda</Button>
+          <Button variant="contained" type="submit" loading={saving}>{order ? 'Confirmar venda' : 'Salvar venda'}</Button>
         </DialogActions>
       </Box>
     </Dialog>

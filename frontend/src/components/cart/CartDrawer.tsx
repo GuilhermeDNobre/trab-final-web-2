@@ -13,6 +13,7 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { STORE_INFO } from '../../constants/store';
 import { useCart } from '../../hooks/useCart';
 import { buildWhatsAppOrderUrl } from '../../utils/cart';
+import { recordCheckout } from '../../services/ordersService';
 import { formatPriceBRL } from '../../utils/products';
 import { CartItemRow } from './CartItemRow';
 
@@ -27,7 +28,7 @@ export const CartDrawer = () => {
     clearCart,
   } = useCart();
 
-  const whatsappUrl = buildWhatsAppOrderUrl(STORE_INFO.whatsappUrl, items);
+  const whatsappUrl = buildWhatsAppOrderUrl(STORE_INFO.orderWhatsappUrl, items);
 
   return (
     <Drawer anchor="right" open={isOpen} onClose={closeCart}>
@@ -129,6 +130,7 @@ export const CartDrawer = () => {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => recordCheckout(items)}
                 sx={{ borderRadius: 2 }}
               >
                 Finalizar Pedido no WhatsApp
