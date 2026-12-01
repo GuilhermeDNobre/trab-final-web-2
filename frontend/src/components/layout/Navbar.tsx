@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   AppBar,
-  Badge,
   Box,
   Button,
   Container,
@@ -115,40 +114,47 @@ export const Navbar = () => {
               <SearchIcon />
             </IconButton>
             <Button
-              aria-label="Abrir carrinho"
-              color="inherit"
-              onClick={openCart}
-              sx={{
-                minWidth: 'auto',
-                px: 1.5,
-                gap: 2,
-              }}
-            >
-              <Badge badgeContent={totalItems} color="primary">
-                <ShoppingCartOutlinedIcon />
-              </Badge>
-              {totalItems > 0 && (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    display: { xs: 'none', sm: 'inline' },
-                    fontWeight: 700,
-                  }}
-                >
-                  {formatPriceBRL(totalPrice)}
-                </Typography>
-              )}
-            </Button>
-            <Button
-              variant="contained"
+              variant="outlined"
               size="small"
+              color="inherit"
               startIcon={<PhoneOutlinedIcon />}
               href={STORE_INFO.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+              sx={{
+                display: { xs: 'none', sm: 'inline-flex' },
+                borderColor: 'divider',
+              }}
             >
               Contato
+            </Button>
+            <Button
+              aria-label="Abrir carrinho"
+              variant={totalItems > 0 ? 'contained' : 'outlined'}
+              size="small"
+              color={totalItems > 0 ? 'primary' : 'inherit'}
+              startIcon={<ShoppingCartOutlinedIcon />}
+              onClick={openCart}
+              sx={{
+                minWidth: 'auto',
+                px: { xs: 1.5, sm: 2 },
+                ...(totalItems === 0 && { borderColor: 'divider' }),
+              }}
+            >
+              {totalItems > 0 ? (
+                <>
+                  <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+                    {totalItems}
+                  </Box>
+                  <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                    {totalItems} {totalItems === 1 ? 'item' : 'itens'} · {formatPriceBRL(totalPrice)}
+                  </Box>
+                </>
+              ) : (
+                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                  Carrinho
+                </Box>
+              )}
             </Button>
           </Stack>
         </Toolbar>

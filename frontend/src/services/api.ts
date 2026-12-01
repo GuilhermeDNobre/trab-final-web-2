@@ -7,8 +7,12 @@ export const setUnauthorizedHandler = (handler: (() => void) | null): void => {
   unauthorizedHandler = handler;
 };
 
+const DEFAULT_API_URL = import.meta.env.PROD
+  ? 'https://trab-final-web-2.onrender.com'
+  : 'http://localhost:3000';
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
+  baseURL: import.meta.env.VITE_API_URL || DEFAULT_API_URL,
 });
 
 api.interceptors.request.use((config) => {
