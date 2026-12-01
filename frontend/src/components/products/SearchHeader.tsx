@@ -1,26 +1,26 @@
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import {
   Box,
   Button,
   Container,
+  IconButton,
   InputAdornment,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
+import ClearIcon from '@mui/icons-material/Clear';
 import SearchIcon from '@mui/icons-material/Search';
 
 interface SearchHeaderProps {
-  initialValue: string;
+  value: string;
   onSearch: (term: string) => void;
 }
 
-export const SearchHeader = ({ initialValue, onSearch }: SearchHeaderProps) => {
-  const [inputValue, setInputValue] = useState(initialValue);
-
+export const SearchHeader = ({ value, onSearch }: SearchHeaderProps) => {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSearch(inputValue);
+    onSearch(value);
   };
 
   return (
@@ -47,18 +47,32 @@ export const SearchHeader = ({ initialValue, onSearch }: SearchHeaderProps) => {
             sx={{ maxWidth: 680, mx: 'auto' }}
           >
             <TextField
+              id="catalog-search-input"
               fullWidth
               size="small"
-              value={inputValue}
-              onChange={(event) => setInputValue(event.target.value)}
+              value={value}
+              onChange={(event) => onSearch(event.target.value)}
               placeholder="Busque por cervejas, destilados, refrigerantes..."
               slotProps={{
+                htmlInput: { 'aria-label': 'Buscar produtos' },
                 input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <SearchIcon color="action" />
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon color="action" fontSize="small" />
                     </InputAdornment>
                   ),
+                  endAdornment: value ? (
+                    <InputAdornment position="end">
+                      <IconButton
+                        size="small"
+                        aria-label="Limpar busca"
+                        onClick={() => onSearch('')}
+                        edge="end"
+                      >
+                        <ClearIcon fontSize="small" />
+                      </IconButton>
+                    </InputAdornment>
+                  ) : null,
                 },
               }}
             />

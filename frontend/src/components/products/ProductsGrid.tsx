@@ -14,8 +14,10 @@ interface ProductsGridProps {
   isLoading: boolean;
   page: number;
   totalPages: number;
+  cartQuantities?: ReadonlyMap<string, number>;
   onPageChange: (page: number) => void;
   onAddToCart?: (product: Product) => void;
+  onUpdateQuantity?: (productId: string, quantity: number) => void;
   onResetFilters: () => void;
 }
 
@@ -26,8 +28,10 @@ export const ProductsGrid = ({
   isLoading,
   page,
   totalPages,
+  cartQuantities,
   onPageChange,
   onAddToCart,
+  onUpdateQuantity,
   onResetFilters,
 }: ProductsGridProps) => {
   if (isLoading) {
@@ -66,7 +70,12 @@ export const ProductsGrid = ({
       <Grid container spacing={2.5}>
         {products.map((product) => (
           <Grid key={product._id} size={{ xs: 12, sm: 6, lg: 4 }}>
-            <ProductCard product={product} onAddToCart={onAddToCart} />
+            <ProductCard
+              product={product}
+              quantity={cartQuantities?.get(product._id) ?? 0}
+              onAddToCart={onAddToCart}
+              onUpdateQuantity={onUpdateQuantity}
+            />
           </Grid>
         ))}
       </Grid>

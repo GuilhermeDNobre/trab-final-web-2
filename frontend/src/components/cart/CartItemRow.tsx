@@ -60,6 +60,7 @@ export const CartItemRow = ({
           <IconButton
             size="small"
             aria-label="Diminuir quantidade"
+            disabled={quantity <= 1}
             onClick={() => onUpdateQuantity(product._id, quantity - 1)}
           >
             <RemoveIcon fontSize="small" />

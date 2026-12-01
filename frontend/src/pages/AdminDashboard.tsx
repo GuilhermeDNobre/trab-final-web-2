@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, Grid, LinearProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
@@ -9,6 +9,7 @@ import { AdminLayout } from '../components/admin/AdminLayout';
 import { CategoryDistributionCard } from '../components/admin/CategoryDistributionCard';
 import { KpiCard } from '../components/admin/KpiCard';
 import { RecentProductsCard } from '../components/admin/RecentProductsCard';
+import { SalesOverviewSection } from '../components/admin/SalesOverviewSection';
 import { STORE_INFO } from '../constants/store';
 import { getApiErrorMessage } from '../services/api';
 import { listAdminProducts } from '../services/productsService';
@@ -98,7 +99,20 @@ export const AdminDashboard = () => {
             Olá, Administrador
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Visão geral do catálogo da {STORE_INFO.name}.
+            Visão geral das vendas e do catálogo da {STORE_INFO.name}.
+          </Typography>
+        </Box>
+
+        <SalesOverviewSection />
+
+        <Divider />
+
+        <Box>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            Catálogo
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Resumo dos produtos cadastrados e disponibilidade na vitrine.
           </Typography>
         </Box>
 

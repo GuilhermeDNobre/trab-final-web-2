@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   AppBar,
   Badge,
@@ -22,6 +22,7 @@ import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import { STORE_INFO } from '../../constants/store';
 import { useCart } from '../../hooks/useCart';
+import { formatPriceBRL } from '../../utils/products';
 
 const NAV_LINKS = [
   { label: 'Início', to: '/' },
@@ -29,17 +30,35 @@ const NAV_LINKS = [
   { label: 'Sobre', to: '/#localizacao' },
 ] as const;
 
+const isNavLinkActive = (to: string, pathname: string, hash: string): boolean => {
+  if (to === '/') return pathname === '/' && hash !== '#localizacao';
+  if (to === '/#localizacao') return pathname === '/' && hash === '#localizacao';
+  return pathname === to;
+};
+
 export const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { totalItems, openCart } = useCart();
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+  const { totalItems, totalPrice, openCart } = useCart();
 
   const toggleDrawer = (open: boolean) => () => {
     setMobileOpen(open);
   };
 
+  const handleSearchClick = () => {
+    if (pathname === '/produtos') {
+      const input = document.getElementById('catalog-search-input');
+      input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input?.focus();
+      return;
+    }
+    void navigate('/produtos');
+  };
+
   return (
     <AppBar
-      position="sticky"
+      position="static"
       color="inherit"
       elevation={0}
       sx={{ borderBottom: 1, borderColor: 'divider' }}
@@ -72,32 +91,54 @@ export const Navbar = () => {
             spacing={3}
             sx={{ display: { xs: 'none', md: 'flex' } }}
           >
-            {NAV_LINKS.map((link) => (
-              <Button
-                key={link.to}
-                component={RouterLink}
-                to={link.to}
-                color="inherit"
-                sx={{ fontWeight: 500 }}
-              >
-                {link.label}
-              </Button>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const active = isNavLinkActive(link.to, pathname, hash);
+              return (
+                <Button
+                  key={link.to}
+                  component={RouterLink}
+                  to={link.to}
+                  color={active ? 'primary' : 'inherit'}
+                  sx={{ fontWeight: active ? 700 : 500 }}
+                >
+                  {link.label}
+                </Button>
+              );
+            })}
           </Stack>
 
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <IconButton
               aria-label="Buscar produtos"
-              component={RouterLink}
-              to="/produtos"
+              onClick={handleSearchClick}
             >
               <SearchIcon />
             </IconButton>
-            <IconButton aria-label="Abrir carrinho" onClick={openCart}>
+            <Button
+              aria-label="Abrir carrinho"
+              color="inherit"
+              onClick={openCart}
+              sx={{
+                minWidth: 'auto',
+                px: 1.5,
+                gap: 2,
+              }}
+            >
               <Badge badgeContent={totalItems} color="primary">
                 <ShoppingCartOutlinedIcon />
               </Badge>
-            </IconButton>
+              {totalItems > 0 && (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    display: { xs: 'none', sm: 'inline' },
+                    fontWeight: 700,
+                  }}
+                >
+                  {formatPriceBRL(totalPrice)}
+                </Typography>
+              )}
+            </Button>
             <Button
               variant="contained"
               size="small"
@@ -129,6 +170,7 @@ export const Navbar = () => {
                 key={link.to}
                 component={RouterLink}
                 to={link.to}
+                selected={isNavLinkActive(link.to, pathname, hash)}
                 onClick={toggleDrawer(false)}
               >
                 <ListItemText primary={link.label} />

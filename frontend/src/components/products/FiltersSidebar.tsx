@@ -19,7 +19,12 @@ import TuneIcon from '@mui/icons-material/Tune';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { CATEGORIES } from '../../constants/categories';
 import type { ProductCategory } from '../../types/Product';
-import { formatPriceBRL, type SortOption } from '../../utils/products';
+import {
+  DEFAULT_PRICE_RANGE,
+  formatPriceLimit,
+  SORT_OPTIONS,
+  type SortOption,
+} from '../../utils/products';
 
 interface FiltersSidebarProps {
   selectedCategories: ProductCategory[];
@@ -30,16 +35,6 @@ interface FiltersSidebarProps {
   onChangeSort: (sort: SortOption) => void;
   onResetFilters: () => void;
 }
-
-const SORT_OPTIONS: readonly { value: SortOption; label: string }[] = [
-  { value: 'relevance', label: 'Mais relevantes' },
-  { value: 'price-asc', label: 'Menor preço' },
-  { value: 'price-desc', label: 'Maior preço' },
-  { value: 'name-asc', label: 'Nome (A-Z)' },
-];
-
-const formatPriceLimit = (value: number, index: number) =>
-  `${formatPriceBRL(value)}${index === 1 && value >= 300 ? '+' : ''}`;
 
 export const FiltersSidebar = ({
   selectedCategories,
@@ -52,8 +47,8 @@ export const FiltersSidebar = ({
 }: FiltersSidebarProps) => {
   const hasActiveFilters =
     selectedCategories.length > 0 ||
-    priceRange[0] > 0 ||
-    priceRange[1] < 300 ||
+    priceRange[0] > DEFAULT_PRICE_RANGE[0] ||
+    priceRange[1] < DEFAULT_PRICE_RANGE[1] ||
     sortBy !== 'relevance';
 
   return (
@@ -151,9 +146,14 @@ export const FiltersSidebar = ({
         </AccordionDetails>
       </Accordion>
 
-      <Divider />
+      <Divider sx={{ display: { md: 'none' } }} />
 
-      <Accordion defaultExpanded disableGutters elevation={0}>
+      <Accordion
+        defaultExpanded
+        disableGutters
+        elevation={0}
+        sx={{ display: { md: 'none' } }}
+      >
         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
             Ordenar por

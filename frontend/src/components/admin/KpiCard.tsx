@@ -47,7 +47,10 @@ export const KpiCard = ({
       </Stack>
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, color: 'text.primary' }}>
+        <Typography
+          variant="h4"
+          sx={{ fontWeight: 700, color: 'text.primary', overflowWrap: 'anywhere' }}
+        >
           {value}
         </Typography>
         <Typography variant="caption" color="text.secondary">

@@ -1,14 +1,33 @@
-import { Button, Chip, Stack, Typography } from '@mui/material';
+import {
+  Button,
+  Chip,
+  FormControl,
+  MenuItem,
+  Select,
+  Stack,
+  Typography,
+} from '@mui/material';
 import TuneIcon from '@mui/icons-material/Tune';
 import { CATEGORIES } from '../../constants/categories';
 import type { ProductCategory } from '../../types/Product';
+import {
+  DEFAULT_PRICE_RANGE,
+  formatPriceLimit,
+  SORT_OPTIONS,
+  type SortOption,
+} from '../../utils/products';
 
 interface ActiveFiltersBarProps {
   totalResults: number;
   searchTerm: string;
   selectedCategories: ProductCategory[];
+  priceRange: [number, number];
+  sortBy: SortOption;
   onClearSearch: () => void;
   onRemoveCategory: (category: ProductCategory) => void;
+  onResetPriceRange: () => void;
+  onResetAllFilters: () => void;
+  onChangeSort: (sort: SortOption) => void;
   onOpenMobileFilters: () => void;
 }
 
@@ -19,11 +38,21 @@ export const ActiveFiltersBar = ({
   totalResults,
   searchTerm,
   selectedCategories,
+  priceRange,
+  sortBy,
   onClearSearch,
   onRemoveCategory,
+  onResetPriceRange,
+  onResetAllFilters,
+  onChangeSort,
   onOpenMobileFilters,
 }: ActiveFiltersBarProps) => {
   const trimmedSearch = searchTerm.trim();
+  const hasPriceFilter =
+    priceRange[0] > DEFAULT_PRICE_RANGE[0] ||
+    priceRange[1] < DEFAULT_PRICE_RANGE[1];
+  const hasAnyFilter =
+    Boolean(trimmedSearch) || selectedCategories.length > 0 || hasPriceFilter;
 
   return (
     <Stack spacing={1.5} sx={{ mb: 2.5 }}>
@@ -42,6 +71,30 @@ export const ActiveFiltersBar = ({
           {trimmedSearch ? ` para "${trimmedSearch}"` : ''}
         </Typography>
 
+        <Stack
+          direction="row"
+          spacing={1.5}
+          sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center' }}
+        >
+          <Typography variant="body2" color="text.secondary">
+            Ordenar por:
+          </Typography>
+          <FormControl size="small" sx={{ minWidth: 170 }}>
+            <Select
+              value={sortBy}
+              inputProps={{ 'aria-label': 'Ordenar produtos por' }}
+              onChange={(event) => onChangeSort(event.target.value as SortOption)}
+              sx={{ bgcolor: 'background.paper' }}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Stack>
+
         <Button
           variant="outlined"
           size="small"
@@ -54,8 +107,13 @@ export const ActiveFiltersBar = ({
         </Button>
       </Stack>
 
-      {(trimmedSearch || selectedCategories.length > 0) && (
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+      {hasAnyFilter && (
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+        >
           {selectedCategories.map((categoryId) => (
             <Chip
               key={categoryId}
@@ -66,6 +124,14 @@ export const ActiveFiltersBar = ({
             />
           ))}
 
+          {hasPriceFilter && (
+            <Chip
+              size="small"
+              label={`Preço: ${formatPriceLimit(priceRange[0], 0)} até ${formatPriceLimit(priceRange[1], 1)}`}
+              onDelete={onResetPriceRange}
+            />
+          )}
+
           {trimmedSearch && (
             <Chip
               size="small"
@@ -73,6 +139,10 @@ export const ActiveFiltersBar = ({
               onDelete={onClearSearch}
             />
           )}
+
+          <Button size="small" onClick={onResetAllFilters} sx={{ px: 1 }}>
+            Limpar tudo
+          </Button>
         </Stack>
       )}
     </Stack>

@@ -2,6 +2,18 @@ import type { Product, ProductCategory } from '../types/Product';
 
 export type SortOption = 'relevance' | 'price-asc' | 'price-desc' | 'name-asc';
 
+export const SORT_OPTIONS: readonly { value: SortOption; label: string }[] = [
+  { value: 'relevance', label: 'Mais relevantes' },
+  { value: 'price-asc', label: 'Menor preço' },
+  { value: 'price-desc', label: 'Maior preço' },
+  { value: 'name-asc', label: 'Nome (A-Z)' },
+];
+
+export const DEFAULT_PRICE_RANGE: readonly [number, number] = [0, 300];
+
+export const formatPriceLimit = (value: number, index: number): string =>
+  `${formatPriceBRL(value)}${index === 1 && value >= 300 ? '+' : ''}`;
+
 export interface ProductFilters {
   searchTerm: string;
   categories: ProductCategory[];

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
 import { CartDrawer } from './components/cart/CartDrawer';
+import { CartFeedbackSnackbar } from './components/cart/CartFeedbackSnackbar';
 import { MobileCartBar } from './components/cart/MobileCartBar';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
@@ -32,6 +33,7 @@ export function App() {
           <MobileCartBar />
         </BrowserRouter>
         <CartDrawer />
+        <CartFeedbackSnackbar />
       </CartProvider>
     </AuthProvider>
   );

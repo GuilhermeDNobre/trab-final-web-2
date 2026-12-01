@@ -3,7 +3,21 @@ import { Box, Button, Container, Stack, Typography } from '@mui/material';
 import heroImage from '../../assets/images/pexels-rodrigo-ortega-2044210904-30553178.jpg';
 import { STORE_INFO } from '../../constants/store';
 
-export const HeroSection = () => (
+interface HeroSectionProps {
+  totalProducts?: number;
+}
+
+const formatHeroSubtitle = (totalProducts?: number): string => {
+  if (totalProducts === undefined || totalProducts <= 0) {
+    return 'Bebidas geladas e praticidade para o seu pedido';
+  }
+  if (totalProducts >= 20) {
+    return 'Mais de 20 produtos para te atender';
+  }
+  return `${totalProducts} ${totalProducts === 1 ? 'produto disponível' : 'produtos disponíveis'} para te atender`;
+};
+
+export const HeroSection = ({ totalProducts }: HeroSectionProps) => (
   <Box
     id="inicio"
     sx={{
@@ -22,7 +36,8 @@ export const HeroSection = () => (
       sx={{
         position: 'absolute',
         inset: 0,
-        bgcolor: 'rgba(0, 0, 0, 0.58)',
+        background:
+          'linear-gradient(90deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.45) 100%)',
       }}
     />
 
@@ -43,7 +58,7 @@ export const HeroSection = () => (
         </Typography>
 
         <Typography variant="subtitle1" sx={{ color: 'grey.200' }}>
-          Mais de 20 produtos para te atender
+          {formatHeroSubtitle(totalProducts)}
         </Typography>
 
         <Box>
