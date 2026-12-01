@@ -3,6 +3,7 @@ export const STORE_INFO = {
   city: 'Quixadá, CE',
   phoneDisplay: '(88) 98193-9862',
   whatsappUrl: 'https://wa.me/5588981939862',
+  orderWhatsappUrl: 'https://wa.me/5588981140215',
   address: 'Custódio, Quixadá - CE, 63900-000',
   mapsUrl:
     'https://www.google.com/maps/search/?api=1&query=Gean+Bebidas&query_place_id=ChIJKbMNQQAnvAcRJx1aJXZjLXg',

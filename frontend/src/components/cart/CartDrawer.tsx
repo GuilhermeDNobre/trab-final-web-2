@@ -27,7 +27,7 @@ export const CartDrawer = () => {
     clearCart,
   } = useCart();
 
-  const whatsappUrl = buildWhatsAppOrderUrl(STORE_INFO.whatsappUrl, items);
+  const whatsappUrl = buildWhatsAppOrderUrl(STORE_INFO.orderWhatsappUrl, items);
 
   return (
     <Drawer anchor="right" open={isOpen} onClose={closeCart}>
