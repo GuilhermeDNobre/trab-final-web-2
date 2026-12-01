@@ -13,7 +13,7 @@ const CHART_HEIGHT = 200;
 export const RevenueChart = ({ buckets }: { buckets: RevenueBucket[] }) => {
   const max = Math.max(1, ...buckets.flatMap(({ soldCents, receivedCents }) => [soldCents, receivedCents]));
   // Only some labels are shown so they do not collide
-  const labelEvery = Math.ceil(buckets.length / 8);
+  const labelEvery = Math.ceil(buckets.length / 6);
 
   return (
     <Stack spacing={1.5}>
@@ -27,7 +27,7 @@ export const RevenueChart = ({ buckets }: { buckets: RevenueBucket[] }) => {
       </Stack>
       <Typography variant="caption" color="text.secondary">Maior valor: {formatCents(max === 1 ? 0 : max)}</Typography>
       <Box sx={{ overflowX: 'auto' }}>
-        <Box sx={{ display: 'flex', gap: '4px', minWidth: buckets.length * 14 }}>
+        <Box sx={{ display: 'flex', gap: { xs: '2px', sm: '4px' }, minWidth: buckets.length * 8 }}>
           {buckets.map((bucket, index) => (
             <Tooltip
               key={bucket.key}

@@ -117,6 +117,7 @@ export const CreateSaleDialog = ({ order, onClose, onCreated }: CreateSaleDialog
                     setPayment((previous) => ({ ...previous, date: nextDate }));
                   }
                 }}
+                sx={{ minWidth: 175 }}
                 slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayAtStore() } }}
               />
               <TextField
@@ -180,7 +181,7 @@ export const CreateSaleDialog = ({ order, onClose, onCreated }: CreateSaleDialog
             {hasPayment ? (
               <SalePaymentFields value={payment} onChange={setPayment} saleDate={date} disabled={saving} />
             ) : (
-              <Typography variant="body2" color="text.secondary">A venda ficará pendente até o recebimento.</Typography>
+              <Typography variant="body2" color="text.secondary">A venda ficará como não paga até o recebimento.</Typography>
             )}
           </Stack>
         </DialogContent>

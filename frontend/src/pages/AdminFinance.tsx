@@ -89,8 +89,8 @@ export const AdminFinance = () => {
               <Button
                 key={preset.label}
                 size="small"
-                variant={preset.from === from && preset.to === to ? 'contained' : 'outlined'}
-                aria-pressed={preset.from === from && preset.to === to}
+                variant={preset.label === period.label ? 'contained' : 'outlined'}
+                aria-pressed={preset.label === period.label}
                 onClick={() => changePeriod(preset)}
               >
                 {preset.label}
@@ -101,7 +101,7 @@ export const AdminFinance = () => {
             {([['from', 'De'], ['to', 'Até']] as const).map(([field, label]) => (
               <TextField
                 key={field} type="date" size="small" label={label} value={period[field]}
-                onChange={(event) => changePeriod({ ...period, [field]: event.target.value })}
+                onChange={(event) => changePeriod({ ...period, label: '', [field]: event.target.value })}
                 slotProps={{ inputLabel: { shrink: true } }}
               />
             ))}
