@@ -12,7 +12,7 @@ import { STORE_INFO } from '../../constants/store';
 export const StoreLocationSection = () => (
   <Box
     id="localizacao"
-    sx={{ py: { xs: 6, md: 8 }, bgcolor: 'grey.50' }}
+    sx={{ py: { xs: 6, md: 8 }, bgcolor: 'grey.50', scrollMarginTop: { md: 80 } }}
   >
     <Container maxWidth="lg">
       <Grid container spacing={4} sx={{ alignItems: 'center' }}>

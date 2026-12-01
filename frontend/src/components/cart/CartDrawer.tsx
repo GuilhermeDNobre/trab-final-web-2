@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Chip,
   Divider,
   Drawer,
   IconButton,
@@ -20,6 +21,7 @@ import { CartItemRow } from './CartItemRow';
 export const CartDrawer = () => {
   const {
     items,
+    totalItems,
     totalPrice,
     isOpen,
     closeCart,
@@ -29,6 +31,7 @@ export const CartDrawer = () => {
   } = useCart();
 
   const whatsappUrl = buildWhatsAppOrderUrl(STORE_INFO.orderWhatsappUrl, items);
+  const itemsCountLabel = `${totalItems} ${totalItems === 1 ? 'item' : 'itens'}`;
 
   return (
     <Drawer anchor="right" open={isOpen} onClose={closeCart}>
@@ -57,6 +60,15 @@ export const CartDrawer = () => {
             <Typography variant="h6" sx={{ fontWeight: 700 }}>
               Seu Carrinho
             </Typography>
+            {totalItems > 0 && (
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label={itemsCountLabel}
+                sx={{ fontWeight: 600 }}
+              />
+            )}
           </Stack>
 
           <IconButton aria-label="Fechar carrinho" onClick={closeCart}>
@@ -111,11 +123,16 @@ export const CartDrawer = () => {
           >
             <Stack
               direction="row"
-              sx={{ justifyContent: 'space-between', mb: 2 }}
+              sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 2 }}
             >
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                Total
-              </Typography>
+              <Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                  Total
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {itemsCountLabel}
+                </Typography>
+              </Box>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>
                 {formatPriceBRL(totalPrice)}
               </Typography>
@@ -135,6 +152,14 @@ export const CartDrawer = () => {
               >
                 Finalizar Pedido no WhatsApp
               </Button>
+
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ textAlign: 'center' }}
+              >
+                Você será redirecionado para o WhatsApp com os itens acima
+              </Typography>
 
               <Button
                 variant="text"

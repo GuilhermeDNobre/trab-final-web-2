@@ -28,6 +28,11 @@ export const CategoryCard = ({
         borderRadius: 3,
         overflow: 'hidden',
         position: 'relative',
+        transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+        '&:hover': {
+          transform: 'translateY(-4px)',
+          boxShadow: 6,
+        },
       }}
     >
       <CardActionArea onClick={() => onSelect?.(id)}>

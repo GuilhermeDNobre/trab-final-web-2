@@ -24,7 +24,7 @@ export const CategoriesSection = ({
         Compre por Categoria
       </Typography>
 
-      <Grid container spacing={3}>
+      <Grid container spacing={3} sx={{ justifyContent: 'center' }}>
         {CATEGORIES.map((category) => (
           <Grid key={category.id} size={{ xs: 12, sm: 6, md: 4 }}>
             <CategoryCard

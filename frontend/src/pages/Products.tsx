@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Container, Drawer, Grid, Snackbar } from '@mui/material';
+import { Alert, Box, Button, Container, Drawer, Grid } from '@mui/material';
 import { CATEGORIES } from '../constants/categories';
 import { useCart } from '../hooks/useCart';
-import { TopInfoBar } from '../components/layout/TopInfoBar';
-import { Navbar } from '../components/layout/Navbar';
+import { StoreHeader } from '../components/layout/StoreHeader';
+import { Footer } from '../components/layout/Footer';
 import { SearchHeader } from '../components/products/SearchHeader';
 import { FiltersSidebar } from '../components/products/FiltersSidebar';
 import { ActiveFiltersBar } from '../components/products/ActiveFiltersBar';
@@ -15,6 +15,7 @@ import { getApiErrorMessage } from '../services/api';
 import { listPublicProducts } from '../services/productsService';
 import type { Product, ProductCategory } from '../types/Product';
 import {
+  DEFAULT_PRICE_RANGE,
   filterAndSortProducts,
   type ProductFilters,
   type SortOption,
@@ -25,7 +26,7 @@ const ITEMS_PER_PAGE = 9;
 const INITIAL_FILTERS: ProductFilters = {
   searchTerm: '',
   categories: [],
-  priceRange: [0, 300],
+  priceRange: [DEFAULT_PRICE_RANGE[0], DEFAULT_PRICE_RANGE[1]],
   sortBy: 'relevance',
 };
 
@@ -35,7 +36,7 @@ const isValidCategory = (value: string | null): value is ProductCategory =>
 export const Products = () => {
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get('categoria');
-  const { addItem } = useCart();
+  const { items, addItem, updateQuantity } = useCart();
   const isMobile = useIsMobile();
 
   const [products, setProducts] = useState<readonly Product[]>([]);
@@ -48,7 +49,11 @@ export const Products = () => {
   }));
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [addedProductName, setAddedProductName] = useState<string | null>(null);
+
+  const cartQuantities = useMemo(
+    () => new Map(items.map((item) => [item.product._id, item.quantity])),
+    [items],
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -135,11 +140,6 @@ export const Products = () => {
     setPage(1);
   };
 
-  const handleAddToCart = (product: Product) => {
-    addItem(product);
-    setAddedProductName(product.name);
-  };
-
   const sidebarContent = (
     <FiltersSidebar
       selectedCategories={filters.categories}
@@ -155,10 +155,7 @@ export const Products = () => {
   if (isMobile) {
     return (
       <Box sx={{ minHeight: '100vh', bgcolor: 'grey.50' }}>
-        <header>
-          <TopInfoBar />
-          <Navbar />
-        </header>
+        <StoreHeader />
         <main>
           <MobileMenu
             products={products}
@@ -181,16 +178,12 @@ export const Products = () => {
         bgcolor: 'grey.50',
       }}
     >
-      <header>
-        <TopInfoBar />
-        <Navbar />
-      </header>
+      <StoreHeader />
 
       <Box sx={{ flexGrow: 1 }}>
         <main>
           <SearchHeader
-            key={filters.searchTerm}
-            initialValue={filters.searchTerm}
+            value={filters.searchTerm}
             onSearch={handleSearch}
           />
 
@@ -198,7 +191,11 @@ export const Products = () => {
             <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
               <Grid
                 size={{ xs: 12, md: 3 }}
-                sx={{ display: { xs: 'none', md: 'block' } }}
+                sx={{
+                  display: { xs: 'none', md: 'block' },
+                  position: { md: 'sticky' },
+                  top: { md: 84 },
+                }}
               >
                 {sidebarContent}
               </Grid>
@@ -225,8 +222,18 @@ export const Products = () => {
                       totalResults={filteredProducts.length}
                       searchTerm={filters.searchTerm}
                       selectedCategories={filters.categories}
+                      priceRange={filters.priceRange}
+                      sortBy={filters.sortBy}
                       onClearSearch={() => handleSearch('')}
                       onRemoveCategory={handleToggleCategory}
+                      onResetPriceRange={() =>
+                        handlePriceRangeChange([
+                          DEFAULT_PRICE_RANGE[0],
+                          DEFAULT_PRICE_RANGE[1],
+                        ])
+                      }
+                      onResetAllFilters={handleResetFilters}
+                      onChangeSort={handleSortChange}
                       onOpenMobileFilters={() => setMobileFiltersOpen(true)}
                     />
 
@@ -235,8 +242,10 @@ export const Products = () => {
                       isLoading={isLoading}
                       page={page}
                       totalPages={totalPages}
+                      cartQuantities={cartQuantities}
                       onPageChange={setPage}
-                      onAddToCart={handleAddToCart}
+                      onAddToCart={addItem}
+                      onUpdateQuantity={updateQuantity}
                       onResetFilters={handleResetFilters}
                     />
                   </>
@@ -256,20 +265,7 @@ export const Products = () => {
         <Box sx={{ width: 290, p: 2 }}>{sidebarContent}</Box>
       </Drawer>
 
-      <Snackbar
-        open={Boolean(addedProductName)}
-        autoHideDuration={2500}
-        onClose={() => setAddedProductName(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          severity="success"
-          variant="filled"
-          onClose={() => setAddedProductName(null)}
-        >
-          {addedProductName} adicionado ao carrinho
-        </Alert>
-      </Snackbar>
+      <Footer />
     </Box>
   );
 };

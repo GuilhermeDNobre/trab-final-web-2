@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { Box } from '@mui/material';
-import { TopInfoBar } from '../components/layout/TopInfoBar';
-import { Navbar } from '../components/layout/Navbar';
+import { StoreHeader } from '../components/layout/StoreHeader';
+import { Footer } from '../components/layout/Footer';
 import { HeroSection } from '../components/home/HeroSection';
 import { CategoriesSection } from '../components/home/CategoriesSection';
 import { StoreLocationSection } from '../components/home/StoreLocationSection';
@@ -19,6 +19,7 @@ export const Home = () => {
   const [countsByCategory, setCountsByCategory] = useState<
     Partial<Record<ProductCategory, number>> | undefined
   >(undefined);
+  const [totalProducts, setTotalProducts] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     if (!hash) return;
@@ -34,6 +35,7 @@ export const Home = () => {
         const products = await listPublicProducts();
         if (!isMounted) return;
 
+        const availableProducts = products.filter((p) => p.status === 'available');
         const counts: Record<ProductCategory, number> = {
           beers: 0,
           spirits: 0,
@@ -41,10 +43,11 @@ export const Home = () => {
           snacks: 0,
           ice: 0,
         };
-        for (const product of products) {
+        for (const product of availableProducts) {
           counts[product.category] = (counts[product.category] ?? 0) + 1;
         }
         setCountsByCategory(counts);
+        setTotalProducts(availableProducts.length);
       } catch {
         // Mantém os cards clicáveis com fallback "Ver produtos"
       }
@@ -65,14 +68,11 @@ export const Home = () => {
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <header>
-        <TopInfoBar />
-        <Navbar />
-      </header>
+      <StoreHeader />
 
       <Box sx={{ flexGrow: 1 }}>
         <main>
-          <HeroSection />
+          <HeroSection totalProducts={totalProducts} />
           <CategoriesSection
             countsByCategory={countsByCategory}
             onSelectCategory={handleSelectCategory}
@@ -80,6 +80,8 @@ export const Home = () => {
           <StoreLocationSection />
         </main>
       </Box>
+
+      <Footer />
     </Box>
   );
 };
