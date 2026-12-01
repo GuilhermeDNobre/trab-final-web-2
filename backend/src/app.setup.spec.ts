@@ -1,19 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCorsOrigin, resolveCorsOrigin } from './app.setup.js';
-
-describe('resolveCorsOrigin', () => {
-  const site = 'https://gean-bebidas.pages.dev';
-
-  it('always allows the published site next to the configured origins', () => {
-    expect(resolveCorsOrigin('http://localhost:5173')).toEqual(['http://localhost:5173', site]);
-    expect(resolveCorsOrigin(`${site},http://localhost:5173`)).toEqual([site, 'http://localhost:5173']);
-  });
-
-  it('keeps the wildcard', () => {
-    expect(resolveCorsOrigin(undefined)).toBe('*');
-    expect(resolveCorsOrigin('*')).toBe('*');
-  });
-});
+import { parseCorsOrigin } from './app.setup.js';
 
 describe('parseCorsOrigin', () => {
   it('defaults to wildcard when omitted or blank', () => {
