@@ -19,6 +19,15 @@ export function parseCorsOrigin(raw?: string): string | string[] {
   return origins.length === 1 ? origins[0] : origins;
 }
 
+const STORE_SITE_ORIGIN = 'https://gean-bebidas.pages.dev';
+
+// The published site works even if CORS_ORIGIN does not list it
+export function resolveCorsOrigin(raw?: string): string | string[] {
+  const configured = parseCorsOrigin(raw);
+  if (configured === '*') return configured;
+  return [...new Set([configured, STORE_SITE_ORIGIN].flat())];
+}
+
 // Global configuration shared by the real app (main.ts) and the e2e tests
 export function setupApp(app: INestApplication): void {
   const config = app.get(ConfigService);
@@ -31,6 +40,6 @@ export function setupApp(app: INestApplication): void {
 
   // CSP disabled so Swagger UI (/docs) works while keeping all other Helmet security headers
   app.use(helmet({ contentSecurityPolicy: false }));
-  app.enableCors({ origin: parseCorsOrigin(config.get<string>('CORS_ORIGIN')) });
+  app.enableCors({ origin: resolveCorsOrigin(config.get<string>('CORS_ORIGIN')) });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 }
