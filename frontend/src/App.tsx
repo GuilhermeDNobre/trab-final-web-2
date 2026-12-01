@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
 import { CartDrawer } from './components/cart/CartDrawer';
+import { MobileCartBar } from './components/cart/MobileCartBar';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import { Home } from './pages/Home';
@@ -28,6 +29,7 @@ export function App() {
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <MobileCartBar />
         </BrowserRouter>
         <CartDrawer />
       </CartProvider>

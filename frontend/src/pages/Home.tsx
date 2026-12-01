@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { Box } from '@mui/material';
 import { TopInfoBar } from '../components/layout/TopInfoBar';
 import { Navbar } from '../components/layout/Navbar';
@@ -11,7 +12,10 @@ import type { ProductCategory } from '../types/Product';
 
 export const Home = () => {
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
+  const isMobile = useIsMobile();
+  // 'default' is the key of the page that opened the site, not of in-app navigation
+  const goToMenu = isMobile && !hash && key === 'default';
   const [countsByCategory, setCountsByCategory] = useState<
     Partial<Record<ProductCategory, number>> | undefined
   >(undefined);
@@ -56,6 +60,8 @@ export const Home = () => {
   const handleSelectCategory = (categoryId: ProductCategory) => {
     void navigate(`/produtos?categoria=${categoryId}`);
   };
+
+  if (goToMenu) return <Navigate to="/produtos" replace />;
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>

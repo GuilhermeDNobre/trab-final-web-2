@@ -9,6 +9,8 @@ import { SearchHeader } from '../components/products/SearchHeader';
 import { FiltersSidebar } from '../components/products/FiltersSidebar';
 import { ActiveFiltersBar } from '../components/products/ActiveFiltersBar';
 import { ProductsGrid } from '../components/products/ProductsGrid';
+import { MobileMenu } from '../components/products/MobileMenu';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { getApiErrorMessage } from '../services/api';
 import { listPublicProducts } from '../services/productsService';
 import type { Product, ProductCategory } from '../types/Product';
@@ -34,6 +36,7 @@ export const Products = () => {
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get('categoria');
   const { addItem } = useCart();
+  const isMobile = useIsMobile();
 
   const [products, setProducts] = useState<readonly Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -148,6 +151,26 @@ export const Products = () => {
       onResetFilters={handleResetFilters}
     />
   );
+
+  if (isMobile) {
+    return (
+      <Box sx={{ minHeight: '100vh', bgcolor: 'grey.50' }}>
+        <header>
+          <TopInfoBar />
+          <Navbar />
+        </header>
+        <main>
+          <MobileMenu
+            products={products}
+            isLoading={isLoading}
+            loadError={loadError}
+            onRetry={handleRetry}
+            initialCategory={isValidCategory(initialCategory) ? initialCategory : undefined}
+          />
+        </main>
+      </Box>
+    );
+  }
 
   return (
     <Box
