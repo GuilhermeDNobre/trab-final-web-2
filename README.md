@@ -167,9 +167,15 @@ Vendas usam valores em centavos e datas no formato `YYYY-MM-DD`. As situações 
 
 1. Crie o banco no **MongoDB Atlas** e um bucket público no **Cloudflare R2** (para upload de imagens).
 2. No Render/Railway, aponte o serviço para o diretório `backend/` usando o `Dockerfile`.
-3. Configure as variáveis de ambiente: `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN` (URL do frontend na Vercel), `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, além de `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
+3. Configure as variáveis de ambiente: `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN` (URL do frontend, `https://gean-bebidas.pages.dev`), `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, além de `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
 4. Defina o health check como `GET /health`.
 5. Após o primeiro deploy, crie o usuário administrador sem apagar produtos rodando `npm run seed:admin` no ambiente do backend.
+
+### Frontend (Cloudflare Pages)
+
+O site fica no projeto `gean-bebidas` do Cloudflare Pages. A cada push na `main`, o GitHub Actions publica o frontend, desde que os testes do backend e o lint/build do frontend passem.
+
+O repositório precisa dos secrets `CLOUDFLARE_API_TOKEN` (permissão **Cloudflare Pages: Edit**) e `CLOUDFLARE_ACCOUNT_ID`. A URL da API usada no build está no arquivo `.github/workflows/ci.yaml`.
 
 ## Fluxo de trabalho
 
