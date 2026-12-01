@@ -53,6 +53,7 @@ jobs:
     needs: [backend, frontend]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    environment: cloudflare-deploy
     permissions:
       contents: read
     defaults:
