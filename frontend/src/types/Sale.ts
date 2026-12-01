@@ -4,6 +4,7 @@ export type PaymentMethod = 'pix' | 'cash' | 'card' | 'other';
 export interface SaleItem {
   productName: string;
   quantity: number;
+  unitPriceCents?: number;
 }
 
 export interface SalePayment {

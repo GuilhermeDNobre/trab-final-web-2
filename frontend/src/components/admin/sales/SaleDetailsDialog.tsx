@@ -88,8 +88,11 @@ export const SaleDetailsDialog = ({ saleId, onClose, onPaymentRecorded, onBalanc
               <Box>
                 <Typography variant="subtitle2">Produtos</Typography>
                 <Box component="ul" sx={{ m: 0, pl: 3, overflowWrap: 'anywhere' }}>
-                  {sale.items.map(({ productName, quantity }, index) => (
-                    <Typography component="li" variant="body2" key={index}>{quantity} × {productName}</Typography>
+                  {sale.items.map(({ productName, quantity, unitPriceCents }, index) => (
+                    <Typography component="li" variant="body2" key={index}>
+                      {quantity} × {productName}
+                      {unitPriceCents !== undefined && ` (${formatCents(unitPriceCents)} cada)`}
+                    </Typography>
                   ))}
                 </Box>
               </Box>

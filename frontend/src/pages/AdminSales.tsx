@@ -1,28 +1,42 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, LinearProgress, MenuItem, Pagination, Paper, Snackbar, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert, Badge, Box, Button, LinearProgress, Pagination, Paper, Snackbar, Stack, ToggleButton, Typography,
+} from '@mui/material';
 import { AdminLayout } from '../components/admin/AdminLayout';
 import { CreateSaleDialog } from '../components/admin/sales/CreateSaleDialog';
+import { PendingOrders } from '../components/admin/sales/PendingOrders';
 import { SaleDetailsDialog } from '../components/admin/sales/SaleDetailsDialog';
 import { SalesList } from '../components/admin/sales/SalesList';
+import { discardOrder, listPendingOrders } from '../services/ordersService';
 import { getSalesErrorMessage, listSales } from '../services/salesService';
+import type { PendingOrder } from '../types/Order';
 import type { SalesPage, SaleStatus } from '../types/Sale';
-import { SALE_STATUS_LABELS } from '../utils/sales';
+
+const STATUS_BUTTONS: [SaleStatus, string][] = [['pending', 'Não pago'], ['partial', 'Parcial'], ['paid', 'Pago']];
 
 export const AdminSales = () => {
   const [buyer, setBuyer] = useState('');
-  const [status, setStatus] = useState<SaleStatus | ''>('');
+  const [statuses, setStatuses] = useState<SaleStatus[]>([]);
+  const [showPending, setShowPending] = useState(false);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<SalesPage | null>(null);
   const [loadError, setLoadError] = useState('');
   const [reload, setReload] = useState(0);
+  const [orders, setOrders] = useState<PendingOrder[] | null>(null);
+  const [ordersError, setOrdersError] = useState('');
+  const [ordersReload, setOrdersReload] = useState(0);
   const [showCreate, setShowCreate] = useState(false);
+  const [confirming, setConfirming] = useState<PendingOrder | null>(null);
   const [openSaleId, setOpenSaleId] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
+
+  // Pending orders are not sales yet, so they are listed on their own
+  const showSales = !showPending || statuses.length > 0;
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void listSales({ buyer: buyer.trim() || undefined, status: status || undefined, page }, controller.signal).then(
+      void listSales({ buyer: buyer.trim() || undefined, status: statuses, page }, controller.signal).then(
         (data) => { if (!controller.signal.aborted) setResult(data); },
         (error: unknown) => {
           if (!controller.signal.aborted) setLoadError(getSalesErrorMessage(error, 'Não foi possível carregar as vendas.'));
@@ -33,7 +47,24 @@ export const AdminSales = () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [buyer, status, page, reload]);
+  }, [buyer, statuses, page, reload]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void listPendingOrders(controller.signal).then(
+      (data) => {
+        if (controller.signal.aborted) return;
+        setOrders(data);
+        setOrdersError('');
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) {
+          setOrdersError(getSalesErrorMessage(error, 'Não foi possível carregar os pedidos pendentes.'));
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [ordersReload, showPending]);
 
   const resetListState = () => {
     setResult(null);
@@ -45,6 +76,28 @@ export const AdminSales = () => {
     setPage(1);
     setReload((previous) => previous + 1);
   };
+
+  const refreshOrders = () => setOrdersReload((previous) => previous + 1);
+
+  const toggleStatus = (status: SaleStatus) => {
+    resetListState();
+    setPage(1);
+    setStatuses((previous) => previous.includes(status)
+      ? previous.filter((value) => value !== status)
+      : [...previous, status]);
+  };
+
+  const discard = async (order: PendingOrder) => {
+    try {
+      await discardOrder(order._id);
+      setNotice({ severity: 'success', text: 'Pedido descartado.' });
+    } catch (error) {
+      setNotice({ severity: 'error', text: getSalesErrorMessage(error, 'Não foi possível descartar o pedido.') });
+    }
+    refreshOrders();
+  };
+
+  const filtering = Boolean(buyer.trim() || statuses.length);
 
   return (
     <AdminLayout
@@ -62,56 +115,88 @@ export const AdminSales = () => {
             Registre vendas e acompanhe o que já foi recebido e o que falta receber.
           </Typography>
         </Box>
-        <TextField
-          select size="small" label="Situação do pagamento" value={status}
-          onChange={(event) => { resetListState(); setStatus(event.target.value as SaleStatus | ''); setPage(1); }}
-          sx={{ width: { xs: '100%', sm: 240 } }}
-          slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-        >
-          <MenuItem value="">Todas</MenuItem>
-          {Object.entries(SALE_STATUS_LABELS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-        </TextField>
 
-        {!result && !loadError && <LinearProgress aria-label="Carregando vendas" />}
-        {loadError && (
-          <Alert severity="error" action={<Button color="inherit" onClick={refreshList}>Tentar novamente</Button>}>
-            {loadError}
+        <Stack direction="row" role="group" aria-label="Filtrar vendas" sx={{ flexWrap: 'wrap', gap: 1.5, pt: 0.5 }}>
+          {STATUS_BUTTONS.map(([value, label]) => (
+            <ToggleButton
+              key={value} size="small" color="primary" value={value}
+              selected={statuses.includes(value)} onChange={() => toggleStatus(value)}
+            >
+              {label}
+            </ToggleButton>
+          ))}
+          <Badge badgeContent={orders?.length ?? 0} color="warning">
+            <ToggleButton
+              size="small" color="primary" value="unconfirmed"
+              selected={showPending} onChange={() => setShowPending((previous) => !previous)}
+            >
+              Pendente de confirmação
+            </ToggleButton>
+          </Badge>
+        </Stack>
+
+        {ordersError && (
+          <Alert severity="error" action={<Button color="inherit" onClick={refreshOrders}>Tentar novamente</Button>}>
+            {ordersError}
           </Alert>
         )}
-        {result && (result.sales.length === 0 ? (
-          <Paper variant="outlined" sx={{ p: 3 }}>
-            <Typography>{buyer.trim() || status ? 'Nenhuma venda encontrada com esses filtros.' : 'Nenhuma venda registrada.'}</Typography>
-            {!buyer.trim() && !status && <Button onClick={() => setShowCreate(true)}>Registrar primeira venda</Button>}
-          </Paper>
-        ) : (
-          <SalesList sales={result.sales} onOpen={setOpenSaleId} />
-        ))}
-        {result && result.total > result.pageSize && (
-          <Pagination
-            count={Math.ceil(result.total / result.pageSize)} page={result.page}
-            onChange={(_, value) => { if (value !== page) { resetListState(); setPage(value); } }}
-            getItemAriaLabel={(type, number) => type === 'page' ? `Página ${number}` : type === 'next' ? 'Próxima página' : 'Página anterior'}
-            color="primary"
-          />
+        {showPending && !orders && !ordersError && <LinearProgress aria-label="Carregando pedidos" />}
+        {showPending && orders && (
+          <PendingOrders orders={orders} onConfirm={setConfirming} onDiscard={discard} />
+        )}
+
+        {showSales && (
+          <>
+            {showPending && <Typography variant="h6">Vendas confirmadas</Typography>}
+            {!result && !loadError && <LinearProgress aria-label="Carregando vendas" />}
+            {loadError && (
+              <Alert severity="error" action={<Button color="inherit" onClick={refreshList}>Tentar novamente</Button>}>
+                {loadError}
+              </Alert>
+            )}
+            {result && (result.sales.length === 0 ? (
+              <Paper variant="outlined" sx={{ p: 3 }}>
+                <Typography>{filtering ? 'Nenhuma venda encontrada com esses filtros.' : 'Nenhuma venda registrada.'}</Typography>
+                {!filtering && <Button onClick={() => setShowCreate(true)}>Registrar primeira venda</Button>}
+              </Paper>
+            ) : (
+              <SalesList sales={result.sales} onOpen={setOpenSaleId} />
+            ))}
+            {result && result.total > result.pageSize && (
+              <Pagination
+                count={Math.ceil(result.total / result.pageSize)} page={result.page}
+                onChange={(_, value) => { if (value !== page) { resetListState(); setPage(value); } }}
+                getItemAriaLabel={(type, number) => type === 'page' ? `Página ${number}` : type === 'next' ? 'Próxima página' : 'Página anterior'}
+                color="primary"
+              />
+            )}
+          </>
         )}
       </Stack>
 
-      {showCreate && (
-        <CreateSaleDialog onClose={() => setShowCreate(false)} onCreated={(sale) => {
-          setShowCreate(false);
-          setOpenSaleId(sale._id);
-          setNotice('Venda registrada.');
-          refreshList();
-        }} />
+      {(showCreate || confirming) && (
+        <CreateSaleDialog
+          key={confirming?._id ?? 'new'}
+          order={confirming ?? undefined}
+          onClose={() => { setShowCreate(false); setConfirming(null); refreshOrders(); }}
+          onCreated={(sale) => {
+            setNotice({ severity: 'success', text: confirming ? 'Pedido confirmado.' : 'Venda registrada.' });
+            setShowCreate(false);
+            setConfirming(null);
+            setOpenSaleId(sale._id);
+            refreshList();
+            refreshOrders();
+          }}
+        />
       )}
       {openSaleId && (
         <SaleDetailsDialog key={openSaleId} saleId={openSaleId} onClose={() => setOpenSaleId(null)}
-          onPaymentRecorded={() => { setNotice('Recebimento registrado.'); refreshList(); }}
+          onPaymentRecorded={() => { setNotice({ severity: 'success', text: 'Recebimento registrado.' }); refreshList(); }}
           onBalanceRefreshed={refreshList}
         />
       )}
-      <Snackbar open={Boolean(notice)} autoHideDuration={3500} onClose={() => setNotice('')}>
-        <Alert severity="success" variant="filled" onClose={() => setNotice('')}>{notice}</Alert>
+      <Snackbar open={Boolean(notice)} autoHideDuration={3500} onClose={() => setNotice(null)}>
+        <Alert severity={notice?.severity ?? 'success'} variant="filled" onClose={() => setNotice(null)}>{notice?.text}</Alert>
       </Snackbar>
     </AdminLayout>
   );
