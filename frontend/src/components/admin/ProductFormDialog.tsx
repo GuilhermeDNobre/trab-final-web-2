@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
   Alert,
@@ -12,7 +12,6 @@ import {
   FormControl,
   FormHelperText,
   Grid,
-  InputAdornment,
   InputLabel,
   MenuItem,
   Select,
@@ -38,6 +37,9 @@ import type {
   ProductFormValues,
   ProductPayload,
 } from '../../utils/productForm';
+import { ProductImageCredit } from '../products/ProductImageCredit';
+import { MoneyAmountField } from './MoneyAmountField';
+import { ProductImageSuggestions } from './ProductImageSuggestions';
 
 interface ProductFormDialogProps {
   open: boolean;
@@ -56,14 +58,6 @@ interface ProductFormBodyProps {
   submitError: string | null;
 }
 
-const readFileAsDataUrl = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
-    reader.readAsDataURL(file);
-  });
-
 const ProductFormBody = ({
   onClose,
   onSubmit,
@@ -75,6 +69,11 @@ const ProductFormBody = ({
     getInitialFormValues(initialProduct),
   );
   const [errors, setErrors] = useState<ProductFormErrors>({});
+
+  const { imageFile, imagePreviewUrl } = values;
+  useEffect(() => {
+    if (imageFile) return () => URL.revokeObjectURL(imagePreviewUrl);
+  }, [imageFile, imagePreviewUrl]);
 
   const isEditing = Boolean(initialProduct);
 
@@ -92,7 +91,16 @@ const ProductFormBody = ({
     }
   };
 
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+  const selectImage = (imagePreviewUrl: string, imageFile: File | null = null) => {
+    setValues((prev) => ({ ...prev, imageFile, imagePreviewUrl }));
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.imageFile;
+      return next;
+    });
+  };
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
@@ -103,37 +111,7 @@ const ProductFormBody = ({
       return;
     }
 
-    try {
-      const previewUrl = await readFileAsDataUrl(file);
-      setValues((prev) => ({
-        ...prev,
-        imageFile: file,
-        imagePreviewUrl: previewUrl,
-      }));
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next.imageFile;
-        return next;
-      });
-    } catch {
-      setErrors((prev) => ({
-        ...prev,
-        imageFile: 'Não foi possível carregar a imagem selecionada.',
-      }));
-    }
-  };
-
-  const handleRemoveImage = () => {
-    setValues((prev) => ({
-      ...prev,
-      imageFile: null,
-      imagePreviewUrl: '',
-    }));
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next.imageFile;
-      return next;
-    });
+    selectImage(URL.createObjectURL(file), file);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -173,25 +151,13 @@ const ProductFormBody = ({
 
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <TextField
+              <MoneyAmountField
                 label="Preço"
-                type="number"
-                placeholder="0.00"
-                value={values.price}
-                onChange={(event) => updateField('price', event.target.value)}
-                error={Boolean(errors.price)}
-                helperText={errors.price}
+                cents={values.priceCents}
+                onChange={(cents) => updateField('priceCents', cents)}
+                error={Boolean(errors.priceCents)}
+                helperText={errors.priceCents ?? 'Digite apenas os números.'}
                 disabled={isSubmitting}
-                required
-                fullWidth
-                slotProps={{
-                  htmlInput: { min: 0, step: '0.01' },
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">R$</InputAdornment>
-                    ),
-                  },
-                }}
               />
             </Grid>
 
@@ -262,6 +228,7 @@ const ProductFormBody = ({
                   border: 1,
                   borderColor: 'divider',
                   flexShrink: 0,
+                  '& img': { objectFit: 'contain' },
                 }}
               >
                 <Inventory2OutlinedIcon color="action" />
@@ -278,9 +245,10 @@ const ProductFormBody = ({
                 <Typography variant="caption" color="text.secondary">
                   Formatos suportados (JPG, PNG, WEBP, GIF, AVIF) até 5 MB.
                 </Typography>
+                {imagePreviewUrl && <ProductImageCredit imageUrl={imagePreviewUrl} />}
               </Stack>
 
-              <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexShrink: 0, flexWrap: 'wrap' }}>
                 <Button
                   component="label"
                   variant="outlined"
@@ -288,13 +256,13 @@ const ProductFormBody = ({
                   disabled={isSubmitting}
                   startIcon={<CloudUploadOutlinedIcon />}
                 >
-                  {values.imagePreviewUrl ? 'Alterar' : 'Enviar arquivo'}
+                  Enviar do computador
                   <input
                     type="file"
                     accept={ACCEPTED_IMAGE_TYPES}
                     hidden
                     disabled={isSubmitting}
-                    onChange={(event) => void handleFileChange(event)}
+                    onChange={handleFileChange}
                   />
                 </Button>
 
@@ -305,7 +273,7 @@ const ProductFormBody = ({
                     size="small"
                     disabled={isSubmitting}
                     startIcon={<DeleteOutlinedIcon />}
-                    onClick={handleRemoveImage}
+                    onClick={() => selectImage('')}
                   >
                     Remover
                   </Button>
@@ -317,6 +285,13 @@ const ProductFormBody = ({
                 {errors.imageFile}
               </FormHelperText>
             )}
+            <ProductImageSuggestions
+              key={values.name.trim()}
+              name={values.name.trim()}
+              selectedImageUrl={imagePreviewUrl}
+              disabled={isSubmitting}
+              onSelect={selectImage}
+            />
           </Box>
 
           <TextField

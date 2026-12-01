@@ -5,6 +5,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import fallbackImage from '../../assets/images/pexels-thu-huynh-639083784-17541188 1.png';
 import type { CartItem } from '../../types/Cart';
 import { formatPriceBRL } from '../../utils/products';
+import { ProductImageCredit } from '../products/ProductImageCredit';
 
 interface CartItemRowProps {
   item: CartItem;
@@ -35,7 +36,10 @@ export const CartItemRow = ({
         <img
           src={product.imageUrl || fallbackImage}
           alt={product.name}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          onError={({ currentTarget }) => {
+            if (currentTarget.getAttribute('src') !== fallbackImage) currentTarget.src = fallbackImage;
+          }}
+          style={{ width: '100%', height: '100%', objectFit: product.imageUrl ? 'contain' : 'cover' }}
         />
       </Box>
 
@@ -46,6 +50,7 @@ export const CartItemRow = ({
         <Typography variant="caption" color="text.secondary">
           {formatPriceBRL(product.price)} cada
         </Typography>
+        {product.imageUrl && <ProductImageCredit imageUrl={product.imageUrl} />}
 
         <Stack
           direction="row"

@@ -4,6 +4,24 @@ Plataforma web de catálogo e pedidos online para o depósito Gean Bebidas. Proj
 
 O cliente navega pelo catálogo, filtra por categoria, busca por nome, monta o carrinho e finaliza o pedido pelo WhatsApp da loja. O lojista gerencia os produtos por um painel administrativo protegido por login.
 
+## Fotos dos produtos
+
+No painel, ao cadastrar ou editar um produto, preencha o nome e clique em **Buscar imagens**. Escolha uma foto de embalagem do Open Food Facts e confira a prévia antes de salvar. **Enviar do computador** permite usar uma foto própria, inclusive se a busca não retornar uma imagem adequada.
+
+## Registro de vendas
+
+No painel, abra **Vendas → Nova venda**. Informe a data, o comprador, um ou mais produtos com suas quantidades e o valor total cobrado. É possível selecionar produtos do catálogo ou digitar os nomes. O total é somado pelos preços cadastrados e pode ser alterado (promoção, desconto); **Usar soma** volta ao valor calculado.
+
+O recebimento inicial é opcional: sem ele a venda fica **Não pago**. Para registrar um pagamento posterior, abra os detalhes da venda e informe valor, data e forma de pagamento. O histórico mantém os recebimentos parciais e o saldo a receber até a quitação. A lista permite buscar pelo comprador e combinar os filtros **Não pago**, **Parcial** e **Pago**.
+
+### Pedidos do WhatsApp
+
+Cada clique em **Finalizar Pedido no WhatsApp** grava o pedido com os produtos e preços do momento. Ele aparece em **Vendas → Pendente de confirmação**, onde o lojista confirma (informando o comprador e ajustando itens ou total) ou descarta. Só os pedidos confirmados viram venda.
+
+## Financeiro
+
+Em **Financeiro**, escolha um período de até um ano para ver o total vendido, o dinheiro recebido, o valor em aberto, os produtos mais vendidos, as vendas do período e quantos cliques no WhatsApp foram confirmados ou descartados.
+
 ## Stack
 
 | Camada   | Tecnologias                                            |
@@ -122,14 +140,26 @@ Rotas protegidas exigem o header `Authorization: Bearer <token>`. Sem token vál
 | POST   | `/auth/login`                 | Público   | Recebe `{ email, password }` e retorna `{ token }`                        |
 | GET    | `/auth/me`                    | Protegido | Retorna `{ id, email }` do admin autenticado                              |
 | GET    | `/admin/products`             | Protegido | Lista todos os produtos. Filtros: `?category=`, `?status=` e `?search=`   |
+| GET    | `/admin/products/image-suggestions` | Protegido | Sugere até seis fotos de embalagens do Open Food Facts. Busca: `?q=` |
 | GET    | `/admin/products/:id`         | Protegido | Detalhe de qualquer produto por ID, inclusive esgotados                   |
 | POST   | `/admin/products/upload`      | Protegido | Upload de imagem (`multipart/form-data`, campo `file`, até 5 MB) para R2  |
 | POST   | `/admin/products`             | Protegido | Cria produto                                                              |
 | PUT    | `/admin/products/:id`         | Protegido | Atualiza produto                                                          |
 | PATCH  | `/admin/products/:id/status`  | Protegido | Altera o status (`available` ou `out-of-stock`)                           |
 | DELETE | `/admin/products/:id`         | Protegido | Remove produto                                                            |
+| GET    | `/admin/sales`                | Protegido | Lista vendas por data. Filtros: `?buyer=`, `?status=` (aceita vários, separados por vírgula), `?from=`, `?to=` e `?page=` |
+| GET    | `/admin/sales/:id`            | Protegido | Detalha a venda, incluindo o histórico de recebimentos                    |
+| POST   | `/admin/sales`                | Protegido | Registra a venda com um recebimento inicial opcional                      |
+| POST   | `/admin/sales/:id/payments`   | Protegido | Registra um recebimento parcial ou integral                               |
+| POST   | `/orders`                     | Público   | Grava o pedido enviado ao WhatsApp (`{ items: [{ productId, quantity }] }`), com limite por IP |
+| GET    | `/admin/orders`               | Protegido | Lista os pedidos aguardando confirmação                                   |
+| POST   | `/admin/orders/:id/confirm`   | Protegido | Transforma o pedido em venda (mesmo corpo de `POST /admin/sales`)         |
+| POST   | `/admin/orders/:id/discard`   | Protegido | Descarta o pedido, mantendo o registro do clique                          |
+| GET    | `/admin/finance`              | Protegido | Resumo do período: `?from=` e `?to=`                                      |
 
 Categorias válidas: `beers`, `spirits`, `soft-drinks`, `snacks`, `ice`.
+
+Vendas usam valores em centavos e datas no formato `YYYY-MM-DD`. As situações da API são `pending`, `partial` e `paid`. `POST /orders` é pública porque o cliente não tem login: ela não cria venda e os preços são sempre calculados pelo servidor.
 
 ## Deploy (produção)
 
