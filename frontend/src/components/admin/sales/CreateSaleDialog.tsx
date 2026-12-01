@@ -179,7 +179,7 @@ export const CreateSaleDialog = ({ order, onClose, onCreated }: CreateSaleDialog
               label="Registrar um recebimento agora"
             />
             {hasPayment ? (
-              <SalePaymentFields value={payment} onChange={setPayment} saleDate={date} disabled={saving} />
+              <SalePaymentFields value={payment} onChange={setPayment} saleDate={date} balanceCents={totalCents} disabled={saving} />
             ) : (
               <Typography variant="body2" color="text.secondary">A venda ficará como não paga até o recebimento.</Typography>
             )}

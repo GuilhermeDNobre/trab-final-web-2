@@ -126,7 +126,7 @@ export const SaleDetailsDialog = ({ saleId, onClose, onPaymentRecorded, onBalanc
                 <Box component="form" onSubmit={(event) => void submitPayment(event)}>
                   <Stack spacing={2}>
                     <Typography variant="subtitle2">Novo recebimento</Typography>
-                    <SalePaymentFields value={payment} onChange={setPayment} saleDate={sale.date} disabled={saving} />
+                    <SalePaymentFields value={payment} onChange={setPayment} saleDate={sale.date} balanceCents={sale.balanceCents} disabled={saving} />
                     <Button variant="contained" type="submit" loading={saving} sx={{ alignSelf: 'flex-end' }}>
                       Registrar recebimento
                     </Button>
