@@ -8,6 +8,10 @@ class SaleItem {
 
   @Prop({ type: Number, required: true, min: 1, max: MAX_ITEM_QUANTITY })
   quantity: number;
+
+  // Absent on older sales and on products typed outside the catalog
+  @Prop({ type: Number, min: 0, max: MAX_AMOUNT_CENTS })
+  unitPriceCents?: number;
 }
 
 @Schema({ _id: false })

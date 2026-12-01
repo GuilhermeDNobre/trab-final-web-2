@@ -9,5 +9,6 @@ import { SalesService } from './sales.service.js';
   imports: [MongooseModule.forFeature([{ name: Sale.name, schema: SaleSchema }]), AuthModule],
   controllers: [AdminSalesController],
   providers: [SalesService],
+  exports: [SalesService],
 })
 export class SalesModule {}
